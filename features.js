@@ -153,6 +153,7 @@ function moon(){
   B(`<p>Bintang terkumpul: <b>${stars}</b> ⭐ (menangkan mini-games untuk mendapat bintang)</p>`+SECRETS.map(([n,m])=>stars>=n?`<div class="item"><small>Terbuka</small><p style="color:var(--cream)">${esc(m)}</p></div>`:`<div class="item lock"><small>🔒 Butuh ${n} bintang</small></div>`).join(''));
 }
 
+window.openGift=(title,lines)=>{$('#mt').textContent=title;$('#mod').classList.add('on');B('<div class="paper" id="lt"></div>');const tk=++caveTk;let i=0;const nxt=()=>{if(tk!==caveTk||!$('#lt')||i>=lines.length)return;const p=document.createElement('p');$('#lt').appendChild(p);typer(p,lines[i++],()=>setTimeout(nxt,500))};setTimeout(nxt,300)};
 const T={'Ocean Arcade':arcade,'Message Dock':dock,'Ocean Radio':radio,'Memory Pier':pier,'Treasure Cave':cave,'Moonlight Spot':moon};
 $$('.hotspot').forEach(b=>b.onclick=e=>{burst(e.clientX,e.clientY,8);$('#mt').textContent=b.dataset.k.toUpperCase();$('#mod').classList.add('on');T[b.dataset.k]()});
 $('#home').addEventListener('click',close);
