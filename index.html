@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Little Ocean of Yours</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#101D36;--deep:#1D3B60;--ocean:#376C91;--moon:#8BBBD3;--cream:#E7E7D8;--px:'Press Start 2P',monospace;--sans:'Nunito',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--navy);color:var(--cream);font-family:var(--sans)}
+button{font:inherit;color:inherit;cursor:pointer}
+#sky{position:fixed;inset:0;background:linear-gradient(var(--navy) 0%,var(--deep) 70%,var(--ocean) 100%)}
+.star{position:absolute;width:4px;height:4px;background:var(--cream);animation:tw 3s infinite steps(2)}
+@keyframes tw{50%{opacity:.2}}
+#moon{position:absolute;top:8%;right:10%;width:64px;height:64px;border-radius:50%;background:var(--cream);box-shadow:-18px 0 0 0 var(--navy) inset,0 0 40px #8bbbd355;image-rendering:pixelated}
+.sea{position:fixed;left:0;right:0;bottom:0;height:34%;pointer-events:none}
+.wave{position:absolute;left:-10%;width:120%;height:60%;background:var(--ocean);opacity:.55;animation:wv 6s ease-in-out infinite alternate;clip-path:polygon(0 30%,8% 10%,16% 30%,24% 10%,32% 30%,40% 10%,48% 30%,56% 10%,64% 30%,72% 10%,80% 30%,88% 10%,96% 30%,100% 20%,100% 100%,0 100%)}
+.w1{bottom:0;background:var(--deep);opacity:.9}.w2{bottom:18%;animation-duration:5s;animation-delay:-2s}.w3{bottom:34%;background:var(--moon);opacity:.25;animation-duration:7s}
+@keyframes wv{to{transform:translateX(5%)}}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;transition:opacity .6s,transform .6s;z-index:2}
+.screen.hide{opacity:0;pointer-events:none;transform:scale(1.05)}
+h1{font-family:var(--px);font-size:clamp(18px,4.5vw,40px);line-height:1.5;text-shadow:4px 4px 0 var(--navy);margin:12px 0}
+.tag{color:var(--moon);font-weight:800;margin-bottom:28px}
+.pxbtn{font-family:var(--px);font-size:13px;background:var(--cream);color:var(--navy);border:0;padding:16px 22px;min-height:48px;box-shadow:0 4px 0 var(--moon),4px 0 0 var(--moon),-4px 0 0 var(--moon),0 -4px 0 var(--moon);transition:transform .1s}
+.pxbtn:hover{transform:translateY(-3px);background:#fff}.pxbtn:active{transform:translateY(2px)}
+/* Lumi */
+#lumi{position:relative;width:96px;height:96px;cursor:pointer;animation:fl 3.5s ease-in-out infinite;filter:drop-shadow(0 0 14px #e7e7d899);z-index:5}
+#lumi svg{width:100%;height:100%;shape-rendering:crispEdges}
+@keyframes fl{50%{transform:translateY(-12px)}}
+#lumi.pop{animation:fl 3.5s ease-in-out infinite,pop .4s}
+@keyframes pop{30%{transform:scale(1.25) rotate(-8deg)}}
+#bubble{position:absolute;left:50%;bottom:108%;transform:translateX(-50%);width:max-content;max-width:min(240px,70vw);background:var(--cream);color:var(--navy);font-weight:800;font-size:14px;padding:10px 12px;box-shadow:0 4px 0 var(--moon);opacity:0;transition:opacity .25s;pointer-events:none}
+#bubble.on{opacity:1}
+#bubble:after{content:"";position:absolute;left:50%;top:100%;border:6px solid transparent;border-top-color:var(--cream)}
+.spark{position:fixed;width:6px;height:6px;background:var(--cream);pointer-events:none;z-index:9;animation:sp .8s forwards}
+@keyframes sp{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+/* island */
+#island{justify-content:flex-start}
+#home{position:fixed;top:12px;left:12px;z-index:6;font-size:11px;padding:12px 14px}
+.scene{position:relative;width:min(760px,96vw);height:min(520px,60vh);margin-top:9vh}
+.land{position:absolute;left:8%;right:8%;bottom:6%;height:42%;background:#4a8a5c;clip-path:polygon(0 60%,6% 30%,20% 15%,40% 8%,70% 10%,88% 25%,100% 60%,94% 85%,70% 100%,30% 100%,8% 88%);box-shadow:inset 0 -24px 0 #d9c58f}
+.lh{position:absolute;left:46%;bottom:38%;width:40px;height:120px;background:repeating-linear-gradient(var(--cream) 0 20px,#c9534f 20px 40px);clip-path:polygon(15% 100%,85% 100%,70% 0,30% 0)}
+.lh:before{content:"";position:absolute;top:-12px;left:25%;width:50%;height:14px;background:#ffe27a;box-shadow:0 0 30px 10px #ffe27a77;animation:tw 2s infinite steps(2)}
+.hut{position:absolute;left:18%;bottom:40%;width:70px;height:48px;background:#8a5a3b;border-top:18px solid #5b3a27}
+.hotspot{position:absolute;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--deep);border:0;padding:10px;min-width:64px;min-height:64px;box-shadow:0 0 0 3px var(--moon),0 5px 0 3px var(--navy);animation:fl 4s ease-in-out infinite;transition:background .15s}
+.hotspot:hover{background:var(--ocean)}.hotspot span.i{font-size:26px}.hotspot span.t{font-family:var(--px);font-size:8px;line-height:1.4;max-width:92px}
+.h1{left:6%;top:22%}.h2{left:2%;top:58%;animation-delay:-1s}.h3{left:70%;top:6%;animation-delay:-2s}.h4{left:78%;top:46%;animation-delay:-.5s}.h5{left:40%;top:62%;animation-delay:-3s}.h6{left:36%;top:2%;animation-delay:-1.5s}
+#lumiIsland{position:fixed;right:16px;bottom:16px}
+/* panel */
+#panel{position:fixed;inset:0;z-index:8;background:#101d36d9;display:none;align-items:center;justify-content:center;padding:16px}
+#panel.on{display:flex}
+.card{background:var(--deep);box-shadow:0 0 0 4px var(--moon);padding:28px;max-width:420px;text-align:center}
+.card h2{font-family:var(--px);font-size:14px;line-height:1.6;margin-bottom:14px}.card p{margin-bottom:20px;color:var(--moon);font-weight:600}
+@media(max-width:640px){
+ .scene{height:auto;margin-top:64px;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 6px}
+ .land,.lh,.hut{display:none}
+ .hotspot{position:static;min-height:96px;animation:none}
+ #island{justify-content:flex-start;overflow:auto}
+ #lumiIsland{bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="sky"><div id="moon"></div></div>
+<div class="sea"><div class="wave w3"></div><div class="wave w2"></div><div class="wave w1"></div></div>
+
+<section class="screen" id="welcome">
+  <div id="lumiW" class="lumiHost"></div>
+  <h1>A Little Ocean<br>of Yours</h1>
+  <p class="tag">A tiny world, beneath a thousand stars.</p>
+  <button class="pxbtn" id="start">START EXPLORING</button>
+</section>
+
+<section class="screen hide" id="island">
+  <button class="pxbtn" id="home">⌂ HOME</button>
+  <div class="scene">
+    <div class="land"></div><div class="lh"></div><div class="hut"></div>
+    <button class="hotspot h1" data-k="Ocean Arcade"><span class="i">🎮</span><span class="t">ARCADE HOUSE</span></button>
+    <button class="hotspot h2" data-k="Message Dock"><span class="i">🍾</span><span class="t">MESSAGE DOCK</span></button>
+    <button class="hotspot h3" data-k="Ocean Radio"><span class="i">📻</span><span class="t">OCEAN RADIO</span></button>
+    <button class="hotspot h4" data-k="Memory Pier"><span class="i">📷</span><span class="t">MEMORY PIER</span></button>
+    <button class="hotspot h5" data-k="Treasure Cave"><span class="i">🧰</span><span class="t">TREASURE CAVE</span></button>
+    <button class="hotspot h6" data-k="Moonlight Spot"><span class="i">🌙</span><span class="t">MOONLIGHT SPOT</span></button>
+  </div>
+  <div id="lumiIsland" class="lumiHost"></div>
+</section>
+
+<div id="panel"><div class="card"><h2 id="pt"></h2><p>Bagian ini akan dibangun di Tahap 2 &amp; 3. Pulau masih dalam pembangunan! 🛠️</p><button class="pxbtn" id="close">OK</button></div></div>
+
+<script>
+// ---------- Lumi (pixel crescent drawn from a grid) ----------
+const BODY=["....11111...","..1111111...",".111111.....",".11111......","111111......","111111......","111111......",".11111......",".111111.....","..1111111...","....11111..."];
+const MOUTH={smile:[[3,7]],o:[[3,7]],flat:[[2,7],[3,7]]};
+function lumiSVG(){
+  let r="";BODY.forEach((row,y)=>[...row].forEach((c,x)=>{if(c==="1")r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${x<2||y<1?'#fff8c9':'#f4eeb4'}"/>`}));
+  return `<svg viewBox="0 0 12 11"><g>${r}</g><g class="eyes" fill="#101D36"><rect class="eye" x="2" y="4" width="1" height="2"/><rect class="eye" x="4" y="4" width="1" height="2"/></g><g class="cheek" fill="#e8a39a"><rect x="1" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/></g><g class="mouth" fill="#101D36"><rect x="3" y="7" width="1" height="1"/></g></svg>`;
+}
+const lumis=[...document.querySelectorAll('.lumiHost')].map(h=>{
+  h.innerHTML=`<div id="lumi"><div id="bubble"></div>${lumiSVG()}</div>`;
+  const el=h.firstChild;el.removeAttribute('id');el.classList.add('lumiEl');el.querySelector('div').classList.add('bub');return el;
+});
+document.head.insertAdjacentHTML('beforeend','<style>.lumiEl{position:relative;width:96px;height:96px;cursor:pointer;animation:fl 3.5s ease-in-out infinite;filter:drop-shadow(0 0 14px #e7e7d899)}.lumiEl svg{width:100%;height:100%;shape-rendering:crispEdges}.lumiEl.pop{animation:fl 3.5s ease-in-out infinite,pop .4s}.bub{position:absolute;left:50%;bottom:108%;transform:translateX(-50%);width:max-content;max-width:min(240px,70vw);background:var(--cream);color:var(--navy);font-weight:800;font-size:14px;padding:10px 12px;box-shadow:0 4px 0 var(--moon);opacity:0;transition:opacity .25s;pointer-events:none}.bub.on{opacity:1}#lumiIsland .bub{left:auto;right:0;transform:none}.eye{transform-box:fill-box;transform-origin:center}.eye.blink{transform:scaleY(.15)}</style>');
+const say=(el,txt,ms=3200,mood)=>{
+  const b=el.querySelector('.bub');b.textContent=txt;b.classList.add('on');
+  if(mood)setMood(el,mood);
+  clearTimeout(el._t);el._t=setTimeout(()=>{b.classList.remove('on');setMood(el,'smile')},ms);
+};
+function setMood(el,m){
+  const eyes=el.querySelectorAll('.eye'),mo=el.querySelector('.mouth');
+  eyes.forEach(e=>{e.setAttribute('height',m==='happy'?1:2);e.setAttribute('y',m==='happy'?5:4)});
+  mo.innerHTML=m==='happy'?'<rect x="2" y="7" width="3" height="1"/>':m==='surprised'?'<rect x="3" y="7" width="1" height="2"/>':'<rect x="3" y="7" width="1" height="1"/>';
+}
+// blink
+setInterval(()=>lumis.forEach(l=>{const e=l.querySelectorAll('.eye');e.forEach(x=>x.classList.add('blink'));setTimeout(()=>e.forEach(x=>x.classList.remove('blink')),160)}),3200);
+// particles
+function burst(x,y,n=10){for(let i=0;i<n;i++){const s=document.createElement('i');s.className='spark';s.style.left=x+'px';s.style.top=y+'px';s.style.setProperty('--dx',(Math.random()-.5)*120+'px');s.style.setProperty('--dy',(Math.random()-.5)*120+'px');document.body.appendChild(s);setTimeout(()=>s.remove(),800)}}
+const lines=["Halo! Aku Lumi 🌙","Laut malam ini tenang, ya.","Hihi, geli!","Coba klik bangunan di pulau!","Bintangnya banyak banget malam ini ✨","Aku jagain pulau ini lho."];
+let li=0;
+lumis.forEach(l=>l.addEventListener('click',e=>{
+  l.classList.remove('pop');void l.offsetWidth;l.classList.add('pop');
+  const r=l.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);
+  say(l,lines[li++%lines.length],3000,li%2?'happy':'surprised');
+}));
+// stars
+const sky=document.getElementById('sky');
+for(let i=0;i<60;i++){const s=document.createElement('i');s.className='star';s.style.left=Math.random()*100+'%';s.style.top=Math.random()*60+'%';s.style.animationDelay=Math.random()*3+'s';if(Math.random()<.3){s.style.width=s.style.height='6px'}sky.appendChild(s)}
+// navigation
+const W=document.getElementById('welcome'),I=document.getElementById('island'),P=document.getElementById('panel');
+const go=(to)=>{W.classList.toggle('hide',to!=='w');I.classList.toggle('hide',to!=='i')};
+document.getElementById('start').onclick=e=>{burst(e.clientX,e.clientY,16);go('i');setTimeout(()=>say(lumis[1],"Selamat datang di pulaunya! Pilih tempat yang mau dikunjungi.",4000,'happy'),700)};
+document.getElementById('home').onclick=()=>{P.classList.remove('on');go('w');setTimeout(()=>say(lumis[0],"Selamat datang kembali!",2500,'happy'),500)};
+document.querySelectorAll('.hotspot').forEach(b=>b.onclick=e=>{burst(e.clientX,e.clientY,8);document.getElementById('pt').textContent=b.dataset.k.toUpperCase();P.classList.add('on')});
+document.getElementById('close').onclick=()=>P.classList.remove('on');
+setTimeout(()=>say(lumis[0],"Hai! Klik aku, atau mulai jelajah ✨",4000,'happy'),900);
+</script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="features.js"></script>
+</body>
+</html>
