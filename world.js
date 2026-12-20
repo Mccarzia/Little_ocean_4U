@@ -61,12 +61,22 @@ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32
 const skyG=new THREE.Group(),moon=new THREE.Mesh(new THREE.SphereGeometry(110,12,10),new THREE.MeshBasicMaterial({color:0xf4eeb4,fog:false})),halo=new THREE.Mesh(new THREE.SphereGeometry(190,12,10),new THREE.MeshBasicMaterial({color:0xcfe0ff,transparent:true,opacity:.14,fog:false}));
 moon.position.set(-1100,1000,-1700);halo.position.copy(moon.position);skyG.add(sky,new THREE.Points(sg,new THREE.PointsMaterial({color:0xfff8e0,size:2.6,sizeAttenuation:false,fog:false})),moon,halo);sc.add(skyG);
 const wm=new THREE.MeshPhongMaterial({shininess:90,specular:0x8bbbd3,flatShading:true,transparent:true,opacity:.94}),wg=new THREE.PlaneGeometry(3200,3200,64,64);wg.rotateX(-Math.PI/2);const water=new THREE.Mesh(wg,wm);sc.add(water);
-// Evaaan: cowok manis berkacamata hitam
-const pl=new THREE.Group(),leg=[],arm=[],sk=mat('#f0c9a0','#e0b690'),hood=mat('#8BBBD3','#6a9bb3',2),dk=mat('#2a3a5c','#1d2a46');
-pl.add(mesh(BX(9,10,5),hood,0,13,0),mesh(BX(8,8,8),sk,0,22,0),mesh(BX(8.6,3,8.6),mat('#2a1c14','#3a2a20'),0,26.2,-.2),mesh(BX(2,2,.6),bas(0xf0a898),-3.2,19.8,4.1),mesh(BX(2,2,.6),bas(0xf0a898),3.2,19.8,4.1));
-const sgm=new THREE.MeshPhongMaterial({color:0x050505,shininess:140,specular:0xffffff});
-pl.add(mesh(BX(3.4,2.6,1.2),sgm,-2.3,22.6,4.2),mesh(BX(3.4,2.6,1.2),sgm,2.3,22.6,4.2),mesh(BX(8.6,.7,1),sgm,0,22.9,4.2),mesh(BX(3,.7,.6),bas(0x8a3b3b),0,19.4,4.1));
-for(const s of[-1,1]){const l=new THREE.Group();l.position.set(s*2.2,8,0);l.add(mesh(BX(3.6,8,4),dk,0,-4,0));pl.add(l);leg.push(l);const a=new THREE.Group();a.position.set(s*6,17,0);a.add(mesh(BX(3,8,3.4),hood,0,-3.5,0),mesh(BX(2.6,2.6,2.6),sk,0,-8,0));pl.add(a);arm.push(a)}
+// Evaaan: cowok manis, bentuk membulat ala Roblox, kacamata frame hitam
+const pl=new THREE.Group(),leg=[],arm=[],sk=mat('#f0c9a0','#e0b690',2),hood=mat('#8BBBD3','#6a9bb3',2),dk=mat('#2a3a5c','#1d2a46',2),hr=mat('#2a1c14','#41301f',2);
+const CP=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10),SPH=(r,w=14,h=12)=>new THREE.SphereGeometry(r,w,h),blk=new THREE.MeshPhongMaterial({color:0x050505,shininess:140,specular:0xffffff});
+const torso=mesh(CP(4.6,5),hood,0,13.5,0);torso.scale.z=.75;
+const neck=mesh(new THREE.TorusGeometry(3.4,1.2,8,16),hood,0,19.3,0);neck.rotation.x=Math.PI/2;
+const head=mesh(SPH(4.4,18,14),sk,0,23,0);head.scale.set(1,1.05,.98);
+const hairTop=mesh(new THREE.SphereGeometry(4.7,16,12,0,6.283,0,Math.PI*.45),hr,0,23.9,-.7),hairBack=mesh(SPH(4.3,14,10),hr,0,22.2,-1.5),fringe=mesh(SPH(2.6,8,6),hr,0,26.2,2.2);fringe.scale.set(1.7,.65,.8);
+const smile=mesh(new THREE.TorusGeometry(1.5,.22,6,12,Math.PI),bas(0x8a3b3b),0,20.9,3.75);smile.rotation.z=Math.PI;
+pl.add(torso,neck,head,hairTop,hairBack,fringe,smile);
+for(const s of[-1,1]){
+ pl.add(mesh(SPH(.5,6,6),bas(0x101d36),s*2.2,22.6,3.85),mesh(SPH(.7,6,6),bas(0xf0a898),s*3.2,21.2,3.3));
+ pl.add(mesh(new THREE.TorusGeometry(1.9,.3,6,16),blk,s*2.2,22.9,3.95),mesh(BX(.4,.4,4.4),blk,s*4.25,22.9,1.9));
+ const gl=new THREE.Mesh(new THREE.CircleGeometry(1.75,14),new THREE.MeshPhongMaterial({color:0xbfe3ff,transparent:true,opacity:.14,side:2,shininess:150}));gl.position.set(s*2.2,22.9,3.95);pl.add(gl);
+ const l=new THREE.Group();l.position.set(s*2,9,0);l.add(mesh(CP(2,4),dk,0,-4.5,0),mesh(SPH(2.3,10,8),mat('#E7E7D8','#cfcfbf'),0,-8.4,.7));l.children[1].scale.set(1,.6,1.4);pl.add(l);leg.push(l);
+ const a=new THREE.Group();a.position.set(s*5.9,17.5,0);a.add(mesh(CP(1.5,5),hood,0,-3.5,0),mesh(SPH(1.5,8,8),sk,0,-7.6,0));pl.add(a);arm.push(a)}
+pl.add(mesh(new THREE.CylinderGeometry(.25,.25,.7,6),blk,0,23.1,4.0));pl.children[pl.children.length-1].rotation.z=Math.PI/2;
 pl.scale.setScalar(.9);sc.add(pl);
 const lu=new THREE.Group();lu.add(new THREE.Mesh(new THREE.TorusGeometry(6,2.6,8,20,Math.PI*1.45),bas(0xf4eeb4)));[1.5,-1.2].forEach(y=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.7,6,6),bas(0x101d36));e.position.set(-6.2,y,2.4);lu.add(e)});const lul=new THREE.PointLight(0xfff3b0,.9,100);lu.add(lul);sc.add(lu);
 const boat={x:0,z:0,r:0,g:new THREE.Group()},bw=mat('#8a5a3b','#5b3a27',2);
