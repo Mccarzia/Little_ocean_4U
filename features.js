@@ -3,6 +3,9 @@ const C=window.CFG||{},sb=(C.url&&window.supabase)?supabase.createClient(C.url,C
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+const featuresScript=[...document.scripts].find(script=>script.src.endsWith('/features.js'));
+const spriteBase=new URL('sprites/',featuresScript?featuresScript.src:document.baseURI);
+const spriteUrl=name=>new URL(name+'.png',spriteBase).href;
 document.head.insertAdjacentHTML('beforeend',`<style>
 #mod{position:fixed;inset:0;z-index:8;background:#101d36e6;display:none;align-items:center;justify-content:center}#mod.on{display:flex}
 .mbox{position:relative;background:var(--deep);box-shadow:0 0 0 4px var(--moon);width:min(680px,94vw);max-height:88vh;overflow:auto;padding:22px 18px}
@@ -135,16 +138,47 @@ function pier(){gate(async u=>{
 })}
 
 // ---------- treasure cave: surat satu arah untuk Evaaan ----------
-document.head.insertAdjacentHTML('beforeend','<style>.mbox .paper{background:var(--cream);color:var(--navy);padding:18px;font-weight:600;line-height:1.8;margin-top:10px;box-shadow:0 4px 0 var(--moon)}.mbox .paper p{color:var(--navy);margin:0 0 12px}.mbox .paper p.cur:after{content:"▍";animation:tw 1s infinite steps(2)}</style>');
-const LETTER=['Hai, Evaaan. 💙','Pulau kecil ini aku buat pelan-pelan, sambil membayangkan kamu tersenyum waktu menemukannya. Kalau kamu sedang membaca ini, berarti kamu sudah menjelajah sampai sejauh ini. Terima kasih ya.','Aku tidak pandai merangkai kata-kata yang besar. Tapi aku ingin kamu tahu, kehadiranmu itu berarti. Ada hari-hari yang terasa lebih ringan hanya karena ada kamu untuk diajak cerita dan tertawa.','Terima kasih sudah menjadi teman yang apa adanya. Yang mau mendengar, yang sabar, dan yang membuat hal-hal kecil terasa menyenangkan.','Semoga pulau ini jadi tempat singgah kecil buatmu. Tempat untuk bermain, mendengarkan lagu, dan menyimpan kenangan, kapan pun kamu sedang lelah. Pintunya selalu terbuka.','Semoga kamu selalu sehat, bahagia, dan dikelilingi orang-orang baik. Kamu pantas mendapatkannya, Evaaan.','Dengan tulus, temanmu. 🌙'];
+document.head.insertAdjacentHTML('beforeend','<style>.mbox .paper{background:var(--cream);color:var(--navy);padding:18px;font-weight:600;line-height:1.8;margin-top:10px;box-shadow:0 4px 0 var(--moon)}.mbox .paper p{color:var(--navy);margin:0 0 12px}.mbox .paper p.cur:after{content:"▍";animation:tw 1s infinite steps(2)}.letter-shell{background:var(--navy);padding:14px;margin-top:12px;border-left:4px solid var(--moon)}.letter-top,.letter-controls{display:flex;align-items:center;justify-content:space-between;gap:8px}.letter-top{color:var(--moon);font-size:13px;font-weight:800}.letter-progress{height:5px;background:var(--deep);margin:10px 0}.letter-progress i{display:block;height:100%;background:var(--moon);transition:width .25s}.letter-copy{min-height:150px;margin:0!important;padding:18px!important;box-shadow:none!important;font-size:16px}.letter-controls{flex-wrap:wrap;margin-top:10px}.letter-controls .pxbtn{margin:0}.letter-controls .pxbtn:disabled{opacity:.45;cursor:default}.letter-gift{display:flex;align-items:center;gap:12px}.letter-gift .face{width:62px;image-rendering:pixelated;flex:none}.letter-gift p{margin:0!important}@media(max-width:480px){.letter-shell{padding:10px}.letter-copy{min-height:120px;padding:14px!important;font-size:15px}}</style>');
+const LETTER=[
+  'Hai, Evaaan. 💙 Kalau kamu sampai membuka surat ini, berarti kamu sudah menjelajah cukup jauh. Aku bikin pulau kecil ini sambil membayangkan kamu menemukannya, lalu senyum sedikit. Semoga berhasil, ya.',
+  'Aku cuma mau bilang: aku senang kamu ada. Cerita-cerita kecil, candaan receh, atau sekadar tahu kamu baik-baik saja sering bikin hariku terasa lebih hangat. Kamu nggak harus melakukan hal besar dulu untuk jadi berarti.',
+  'Kalau hari ini terasa berat, pelan-pelan saja. Kamu nggak harus menyelesaikan semuanya sekaligus, dan nggak apa-apa kalau perlu berhenti sebentar. Istirahat bukan berarti menyerah; kadang itu cara paling baik buat menjaga diri.',
+  'Satu titipan penting: jangan lupa makan, ya. Sesibuk atau secapek apa pun, coba isi perut walau sederhana. Minum air juga—aku tahu kamu suka lupa kalau lagi asyik atau banyak pikiran. Anggap saja ini aku cerewet sedikit karena peduli. 😄',
+  'Kalau badanmu minta istirahat, dengarkan. Tidur yang cukup, tarik napas, dan kasih dirimu waktu. Kamu pantas dirawat dengan lembut, termasuk oleh dirimu sendiri. Jangan marah-marah sama diri sendiri kalau ada hal yang belum berjalan sesuai rencana.',
+  'Aku bangga sama kamu, termasuk untuk hal-hal yang mungkin kelihatannya kecil: tetap mencoba, bertahan melewati hari yang panjang, atau berani bilang kalau kamu sedang nggak baik-baik saja. Itu semua tetap berarti.',
+  'Kalau suatu saat kamu pengin cerita, aku ada. Kamu nggak perlu merapikan kata-katanya dulu atau pura-pura kuat. Aku mungkin nggak selalu punya jawaban, tapi aku bisa nemenin dan mendengarkan kamu.',
+  'Semoga di hari-harimu ada makanan enak, lagu yang pas, tawa yang lepas, dan orang-orang tulus yang bikin kamu merasa aman. Kalau belum semua datang hari ini, semoga satu per satu segera menemukan jalan ke kamu.',
+  'Makasih sudah jadi kamu, Evaaan. Jaga diri baik-baik, ya. Makan yang cukup, minum, istirahat, dan ingat kalau kamu nggak sendirian. Kirim peluk jauh dari pulau kecil ini. 🌙💙'
+];
 const GIFT={items:['🐚 Kerang Langka','🧭 Kompas Ajaib','🏮 Lentera Laut','🪼 Ubur-ubur Mungil']};
 let caveTk=0;
 function typer(el,txt,done){let i=0,t;el.classList.add('cur');const step=()=>{el.textContent=txt.slice(0,++i);const m=$('#mb').parentElement;m.scrollTop=m.scrollHeight;if(i>=txt.length){el.classList.remove('cur');return done&&done()}const c=txt[i-1];t=setTimeout(step,/[.!?]/.test(c)?450:c===','?240:42)};el.onclick=()=>{clearTimeout(t);i=txt.length-1;step()};stop=()=>clearTimeout(t);step()}
+function letter(){
+  const tk=++caveTk;let page=0,index=0,timer,typing=false;
+  B(`<div class="letter-gift"><img class="face" src="${spriteUrl('face_blush')}" alt=""><p>💐🌻🌷 Buket kecil dan surat khusus buat kamu.</p></div><div class="item"><small>Koleksi pulau</small><p style="color:var(--cream)">${GIFT.items.join(' · ')}</p></div><div class="letter-shell"><div class="letter-top"><span>Sepucuk surat buat Evaaan</span><span id="letterCount"></span></div><div class="letter-progress"><i id="letterBar"></i></div><p class="paper letter-copy" id="letterCopy" role="button" tabindex="0" aria-label="Ketuk untuk menampilkan seluruh paragraf"></p><div class="letter-controls"><button class="pxbtn" id="letterPrev">← SEBELUMNYA</button><button class="pxbtn" id="letterSkip">TAMPILKAN</button><button class="pxbtn" id="letterNext">LANJUT →</button></div></div>`);
+  const copy=$('#letterCopy'),prev=$('#letterPrev'),skip=$('#letterSkip'),next=$('#letterNext');
+  const reveal=()=>{clearTimeout(timer);typing=false;index=LETTER[page].length;copy.textContent=LETTER[page];copy.classList.remove('cur');skip.disabled=true;next.disabled=false;skip.textContent='TAMPIL';};
+  const render=()=>{
+    if(tk!==caveTk)return;
+    clearTimeout(timer);typing=true;index=0;copy.textContent='';copy.classList.add('cur');
+    $('#letterCount').textContent=`${page+1} / ${LETTER.length}`;
+    $('#letterBar').style.width=`${(page+1)/LETTER.length*100}%`;
+    prev.disabled=page===0;next.disabled=true;skip.disabled=false;skip.textContent='LEWATI KETIKAN';
+    const step=()=>{if(tk!==caveTk)return;index++;copy.textContent=LETTER[page].slice(0,index);if(index>=LETTER[page].length){typing=false;copy.classList.remove('cur');skip.disabled=true;skip.textContent='TAMPIL';next.disabled=false;return}timer=setTimeout(step,LETTER[page][index-1]==='.'?38:17)};
+    timer=setTimeout(step,180);
+  };
+  const move=direction=>{if(typing)reveal();if(direction<0&&page>0){page--;render()}else if(direction>0&&page<LETTER.length-1){page++;render()}else if(direction>0){close()}};
+  prev.onclick=()=>move(-1);next.onclick=()=>move(1);skip.onclick=reveal;
+  copy.onclick=()=>{if(typing)reveal()};
+  copy.onkeydown=e=>{if(typing&&(e.key==='Enter'||e.key===' ')){e.preventDefault();reveal()}};
+  stop=()=>clearTimeout(timer);
+  render();
+}
 function cave(){
   const tk=++caveTk;B(`<p>Ketuk peti untuk membukanya!</p><div class="chest" id="ch">🧰</div><div id="gf"></div>`);
   $('#ch').onclick=function(){if(this.classList.contains('o'))return;this.classList.add('o');this.textContent='✨🎁✨';cheer();
-    $('#gf').innerHTML=`<div class="item"><p style="font-size:44px;text-align:center">💐🌻🌷</p><small>Buket digital untuk Evaaan</small></div><div class="item"><small>Koleksi</small><p style="color:var(--cream)">${GIFT.items.join(' · ')}</p></div><div class="dlg"><img class="face" src="sprites/face_blush.png" alt=""><div class="paper" id="lt"></div></div>`;
-    let i=0;const nxt=()=>{if(tk!==caveTk||!$('#lt')||i>=LETTER.length)return;const p=document.createElement('p');$('#lt').appendChild(p);typer(p,LETTER[i++],()=>setTimeout(nxt,550))};setTimeout(nxt,600)};
+    $('#mt').textContent='SURAT KECIL UNTUK EVAaan 💌';
+    if(tk===caveTk)letter()};
 }
 
 // ---------- moonlight spot ----------
@@ -154,7 +188,7 @@ function moon(){
 }
 
 document.head.insertAdjacentHTML('beforeend','<style>.mbox .dlg{display:flex;gap:12px;align-items:flex-start}.mbox .dlg .paper{flex:1;margin-top:0}.mbox .face{width:84px;image-rendering:pixelated;flex:none}@media(max-width:480px){.mbox .face{width:60px}}</style>');
-window.openGift=(title,lines,face)=>{$('#mt').textContent=title;$('#mod').classList.add('on');B('<div class="dlg">'+(face?'<img class="face" src="sprites/'+face+'.png" alt="">':'')+'<div class="paper" id="lt"></div></div>');const tk=++caveTk;let i=0;const nxt=()=>{if(tk!==caveTk||!$('#lt')||i>=lines.length)return;const p=document.createElement('p');$('#lt').appendChild(p);typer(p,lines[i++],()=>setTimeout(nxt,500))};setTimeout(nxt,300)};
+window.openGift=(title,lines,face)=>{$('#mt').textContent=title;$('#mod').classList.add('on');B('<div class="dlg">'+(face?'<img class="face" src="'+spriteUrl(face)+'" alt="">':'')+'<div class="paper" id="lt"></div></div>');const tk=++caveTk;let i=0;const nxt=()=>{if(tk!==caveTk||!$('#lt')||i>=lines.length)return;const p=document.createElement('p');$('#lt').appendChild(p);typer(p,lines[i++],()=>setTimeout(nxt,500))};setTimeout(nxt,300)};
 const T={'Ocean Arcade':arcade,'Message Dock':dock,'Ocean Radio':radio,'Memory Pier':pier,'Treasure Cave':cave,'Moonlight Spot':moon};
 $$('.hotspot').forEach(b=>b.onclick=e=>{burst(e.clientX,e.clientY,8);$('#mt').textContent=b.dataset.k.toUpperCase();$('#mod').classList.add('on');T[b.dataset.k]()});
 $('#home').addEventListener('click',close);
