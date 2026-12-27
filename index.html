@@ -71,8 +71,9 @@ h1{font-family:var(--px);font-size:clamp(18px,4.5vw,40px);line-height:1.5;text-s
 <div id="sky"><div id="moon"></div></div>
 <div class="sea"><div class="wave w3"></div><div class="wave w2"></div><div class="wave w1"></div></div>
 <button class="pxbtn sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 EFEK ON</button>
-<div class="music-controls"><input id="localMusicFile" type="file" accept="audio/*" hidden><button class="pxbtn" id="chooseMusic" type="button">🎵 PILIH FILE</button><button class="pxbtn" id="musicToggle" type="button" disabled>▶ PUTAR</button><button class="pxbtn" id="originalMusicToggle" type="button" aria-pressed="false">♫ MUSIK OCEAN</button><small id="musicStatus" aria-live="polite">Musik orisinal · dibuat di browser</small></div>
+<div class="music-controls"><input id="localMusicFile" type="file" accept="audio/*" hidden><button class="pxbtn" id="chooseMusic" type="button">🎵 PILIH FILE</button><button class="pxbtn" id="musicToggle" type="button" disabled>▶ PUTAR</button><button class="pxbtn" id="originalMusicToggle" type="button" aria-pressed="false">▶ INSTRUMENTAL</button><small id="musicStatus" aria-live="polite">Musik orisinal · tekan untuk putar</small></div>
 <audio id="localMusic" preload="none" loop></audio>
+<audio id="oceanMusic" src="./ocean-instrumental.wav" preload="none" loop></audio>
 
 <section class="screen" id="welcome">
   <div id="lumiW" class="lumiHost"></div>
@@ -153,71 +154,19 @@ window.playSfx=(name='click')=>{
   });
 };
 soundButton.onclick=()=>{sfxEnabled=!sfxEnabled;localStorage.setItem('sfx',sfxEnabled?'on':'off');updateSoundButton();if(sfxEnabled)playSfx('click')};
-if(!AudioContextType){soundButton.disabled=true;soundButton.textContent='AUDIO TIDAK DIDUKUNG';originalMusicButton.disabled=true;originalMusicButton.textContent='AUDIO TIDAK DIDUKUNG'}else updateSoundButton();
-const musicFile=document.getElementById('localMusicFile'),music=document.getElementById('localMusic'),musicButton=document.getElementById('musicToggle'),musicStatus=document.getElementById('musicStatus');
-let musicUrl=null,musicName='',originalMusicContext=null,originalMusicMaster=null,originalMusicTimer=null,originalMusicRunning=false;
-music.volume=.4;
-const playLocalMusic=()=>music.play().then(()=>{musicButton.textContent='⏸ JEDA';musicStatus.textContent='Memutar lokal: '+musicName}).catch(error=>{musicButton.textContent='▶ PUTAR';musicStatus.textContent='Gagal memutar file ini';console.error('Musik lokal gagal diputar:',error)});
-const originalTempo=76,originalBeat=60/originalTempo,originalBar=originalBeat*4,originalLoop=originalBar*4;
-const originalChords=[[55,59,62,69],[50,57,62,66],[52,55,59,62],[48,55,60,62,64]];
-const originalMelody=[74,null,71,69,67,null,69,71,74,null,76,74,71,null,69,67];
-function originalFrequency(note){return 440*Math.pow(2,(note-69)/12)}
-function playOriginalNote(context,master,note,start,duration,voice,volume,attack,release){
-  const oscillator=context.createOscillator(),filter=context.createBiquadFilter(),gain=context.createGain();
-  oscillator.type=voice==='pad'?'sine':'triangle';
-  oscillator.frequency.setValueAtTime(originalFrequency(note),start);
-  filter.type='lowpass';filter.frequency.setValueAtTime(voice==='bass'?480:voice==='pad'?1700:3200,start);
-  gain.gain.setValueAtTime(.0001,start);
-  gain.gain.linearRampToValueAtTime(volume,start+attack);
-  gain.gain.setTargetAtTime(.0001,start+Math.max(attack,duration-release),Math.max(.025,release/3.5));
-  oscillator.connect(filter);filter.connect(gain);gain.connect(master);
-  oscillator.start(start);oscillator.stop(start+duration);
-}
-function scheduleOriginalLoop(context,master,start){
-  if(!originalMusicRunning||context!==originalMusicContext)return;
-  originalChords.forEach((chord,barIndex)=>{
-    const barStart=start+barIndex*originalBar;
-    chord.forEach(note=>playOriginalNote(context,master,note,barStart,originalBar*.96,'pad',.009,.65,.7));
-    const root=chord[0]-12;
-    [0,2].forEach(beat=>playOriginalNote(context,master,root,barStart+beat*originalBeat,.7,'bass',.025,.015,.32));
-    const arpeggio=[chord[2],chord[1],chord[3],chord[1],chord[2],chord[1],chord[0],chord[1]];
-    arpeggio.forEach((note,step)=>playOriginalNote(context,master,note,barStart+step*originalBeat/2,.42,'pluck',.012,.012,.2));
-  });
-  originalMelody.forEach((note,step)=>{
-    if(note!==null)playOriginalNote(context,master,note,start+(step+.5)*originalBeat,.62,'melody',.018,.025,.28);
-  });
-  originalMusicTimer=setTimeout(()=>scheduleOriginalLoop(context,master,context.currentTime+.3),(originalLoop-.3)*1000);
-}
-function startOriginalMusic(){
-  if(!AudioContextType){musicStatus.textContent='Browser ini tidak mendukung musik';return}
-  try{originalMusicContext=new AudioContextType()}catch(error){musicStatus.textContent='Musik orisinal gagal dimulai';console.error('Audio musik tidak dapat dibuat:',error);return}
-  originalMusicMaster=originalMusicContext.createGain();
-  originalMusicMaster.gain.setValueAtTime(.0001,originalMusicContext.currentTime);
-  originalMusicMaster.gain.linearRampToValueAtTime(.65,originalMusicContext.currentTime+1.2);
-  originalMusicMaster.connect(originalMusicContext.destination);
-  const context=originalMusicContext,master=originalMusicMaster;
-  originalMusicRunning=true;originalMusicButton.textContent='♫ JEDA MUSIK';originalMusicButton.setAttribute('aria-pressed','true');
-  context.resume().then(()=>{
-    if(originalMusicRunning&&context===originalMusicContext)scheduleOriginalLoop(context,master,context.currentTime+.15);
-  }).catch(error=>{stopOriginalMusic(false);musicStatus.textContent='Musik orisinal gagal diputar';console.error('Musik orisinal gagal diputar:',error)});
-}
-function stopOriginalMusic(updateStatus=true){
-  if(!originalMusicRunning)return;
-  originalMusicRunning=false;clearTimeout(originalMusicTimer);originalMusicTimer=null;
-  const context=originalMusicContext,master=originalMusicMaster;
-  originalMusicContext=null;originalMusicMaster=null;originalMusicButton.textContent='♫ MUSIK OCEAN';originalMusicButton.setAttribute('aria-pressed','false');
-  if(master&&context&&context.state!=='closed'){
-    master.gain.cancelScheduledValues(context.currentTime);
-    master.gain.setTargetAtTime(.0001,context.currentTime,.12);
-    setTimeout(()=>context.close().catch(error=>console.error('Audio musik gagal ditutup:',error)),500);
-  }
-  if(updateStatus)musicStatus.textContent='Musik orisinal berhenti';
-}
+if(!AudioContextType){soundButton.disabled=true;soundButton.textContent='AUDIO TIDAK DIDUKUNG'}else updateSoundButton();
+const musicFile=document.getElementById('localMusicFile'),music=document.getElementById('localMusic'),oceanMusic=document.getElementById('oceanMusic'),musicButton=document.getElementById('musicToggle'),musicStatus=document.getElementById('musicStatus');
+let musicUrl=null,musicName='',musicMode='';
+music.volume=.4;oceanMusic.volume=.75;
+const playLocalMusic=()=>{musicMode='local';music.play().then(()=>{musicButton.textContent='⏸ JEDA';musicStatus.textContent='Memutar lokal: '+musicName}).catch(error=>{musicButton.textContent='▶ PUTAR';musicStatus.textContent='Gagal memutar file ini';console.error('Musik lokal gagal diputar:',error)})};
+const playOceanMusic=()=>{musicMode='ocean';music.pause();musicStatus.textContent='Memuat instrumental orisinal...';oceanMusic.play().then(()=>{musicStatus.textContent='Memutar instrumental orisinal dari situs'}).catch(error=>{musicMode='';musicStatus.textContent='Instrumental gagal dimuat';console.error('Instrumental orisinal gagal diputar:',error)})};
 document.getElementById('chooseMusic').onclick=()=>{playSfx('click');musicFile.click()};
-musicFile.onchange=()=>{const file=musicFile.files[0];if(!file)return;stopOriginalMusic(false);if(musicUrl)URL.revokeObjectURL(musicUrl);music.pause();musicName=file.name;musicUrl=URL.createObjectURL(file);music.src=musicUrl;music.load();musicButton.disabled=false;musicStatus.textContent='File lokal dipilih: '+musicName;playLocalMusic()};
-musicButton.onclick=()=>{playSfx('click');if(!musicUrl)return;stopOriginalMusic(false);if(music.paused)playLocalMusic();else music.pause()};
-originalMusicButton.onclick=()=>{playSfx('click');if(originalMusicRunning){stopOriginalMusic();return}music.pause();musicStatus.textContent='Memutar musik orisinal · nada dan harmoni buatan sendiri';startOriginalMusic()};
-music.onpause=()=>{if(musicUrl&&!originalMusicRunning){musicButton.textContent='▶ PUTAR';musicStatus.textContent='Dijeda lokal: '+musicName}};
+musicFile.onchange=()=>{const file=musicFile.files[0];if(!file)return;oceanMusic.pause();musicMode='local';if(musicUrl)URL.revokeObjectURL(musicUrl);music.pause();musicName=file.name;musicUrl=URL.createObjectURL(file);music.src=musicUrl;music.load();musicButton.disabled=false;musicStatus.textContent='File lokal dipilih: '+musicName;playLocalMusic()};
+musicButton.onclick=()=>{playSfx('click');if(!musicUrl)return;oceanMusic.pause();musicMode='local';if(music.paused)playLocalMusic();else music.pause()};
+originalMusicButton.onclick=()=>{playSfx('click');if(!oceanMusic.paused){oceanMusic.pause();return}playOceanMusic()};
+music.onpause=()=>{if(musicUrl&&musicMode==='local'){musicButton.textContent='▶ PUTAR';musicStatus.textContent='Dijeda lokal: '+musicName}};
+oceanMusic.onplay=()=>{musicMode='ocean';originalMusicButton.textContent='⏸ JEDA';originalMusicButton.setAttribute('aria-pressed','true')};
+oceanMusic.onpause=()=>{originalMusicButton.textContent='▶ INSTRUMENTAL';originalMusicButton.setAttribute('aria-pressed','false');if(musicMode==='ocean')musicStatus.textContent='Instrumental dijeda'};
 document.getElementById('start').onclick=e=>{playSfx('click');burst(e.clientX,e.clientY,16);go('i');setTimeout(()=>say(lumis[1],"Selamat datang di pulaunya! Pilih tempat yang mau dikunjungi.",4000,'happy'),700)};
 document.getElementById('home').onclick=()=>{playSfx('click');go('w');setTimeout(()=>say(lumis[0],"Selamat datang kembali!",2500,'happy'),500)};
 setTimeout(()=>say(lumis[0],"Hai! Klik aku, atau mulai jelajah ✨",4000,'happy'),900);
