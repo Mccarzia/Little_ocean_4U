@@ -5,12 +5,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>#island canvas{position:abs
 #hint{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:6;font-family:var(--px);font-size:10px;background:var(--cream);color:var(--navy);padding:10px 12px;box-shadow:0 4px 0 var(--moon);opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;line-height:1.6;max-width:86vw}#hint.on{opacity:1}
 #joy{position:absolute;left:18px;bottom:18px;width:120px;height:120px;border-radius:50%;background:#8bbbd333;border:3px solid var(--moon);z-index:6;touch-action:none;display:none}#knob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:var(--cream);pointer-events:none}
 .rb{position:absolute;z-index:6;width:68px;height:68px;border-radius:50%;display:none;font-family:var(--px);font-size:16px;background:var(--cream);color:var(--navy);border:0;box-shadow:0 5px 0 var(--moon);touch-action:manipulation}#abtn{right:20px;bottom:30px}#jbtn{right:100px;bottom:18px}
-#mapbtn{position:absolute;top:12px;right:12px;z-index:6;font-size:11px;padding:12px 14px}#stc{position:absolute;top:70px;left:14px;z-index:6;font-family:var(--px);font-size:11px;color:#ffe27a;text-shadow:2px 2px 0 var(--navy)}
+#mapbtn{position:absolute;top:12px;right:12px;z-index:6;font-size:11px;padding:12px 14px}#repeatbtn{position:absolute;top:12px;right:104px;z-index:6;font-size:9px;padding:12px 10px;white-space:nowrap}#stc{position:absolute;top:70px;left:14px;z-index:6;font-family:var(--px);font-size:11px;color:#ffe27a;text-shadow:2px 2px 0 var(--navy)}
 #maplist{position:absolute;top:72px;right:12px;z-index:7;display:none;flex-direction:column;gap:8px;background:var(--deep);padding:12px;box-shadow:0 0 0 3px var(--moon)}#maplist.on{display:flex}#maplist .pxbtn{font-size:10px;text-align:left;margin:0;padding:11px 12px}
 #fade{position:absolute;inset:0;background:#101D36;opacity:0;pointer-events:none;transition:opacity .35s;z-index:7}#fade.on{opacity:1}
 #bn{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-family:var(--px);font-size:12px;color:var(--cream);text-shadow:3px 3px 0 var(--navy);z-index:6;opacity:0;transition:opacity .5s;white-space:nowrap}#bn.on{opacity:1}
 @media(pointer:coarse){#joy,.rb{display:block}#hint{bottom:150px}}</style>`);
-I.insertAdjacentHTML('beforeend','<div id="hint"></div><div id="joy"><div id="knob"></div></div><button class="rb" id="abtn">E</button><button class="rb" id="jbtn">▲</button><button class="pxbtn" id="mapbtn">🗺 PETA</button><div id="maplist"></div><div id="bn"></div><div id="stc"></div><div id="fade"></div>');
+I.insertAdjacentHTML('beforeend','<div id="hint"></div><div id="joy"><div id="knob"></div></div><button class="rb" id="abtn">E</button><button class="rb" id="jbtn">▲</button><button class="pxbtn" id="repeatbtn">↻ ULANGI</button><button class="pxbtn" id="mapbtn">🗺 PETA</button><div id="maplist"></div><div id="bn"></div><div id="stc"></div><div id="fade"></div>');
 const hint=$('hint'),joy=$('joy'),kn=$('knob');
 // ---------- data dunia ----------
 const WW=3000,BAY=[1000,1730],WALK=[[0,1080],[1650,WW-20]],BW=1100,BE=1630;
@@ -18,8 +18,8 @@ const PLACES=[['Jembatan Bulan',120],['Arcade House',545],['Ocean Radio',790],['
 const LAMPS=[90,215,420,640,765,935,1040,1690,1850,2150,2300,2650],BENCH=[150,1780],TREES=[[40,1],[700,.8],[1830,1],[1990,.85],[2230,1.1],[2580,.9],[2800,1]];
 const BUSH=[100,330,690,860,1790,1920,2100,2330,2620,2760,500,1480];
 const SPOTS={'Ocean Arcade':545,'Ocean Radio':790,'Message Dock':1040,'Memory Pier':1700,'Treasure Cave':2000,'Moonlight Spot':2470};
-const MSG=[['Peti Pertama 🎁','Hai Evaaan! Kamu menemukan peti pertama. Kata Lumi, orang yang penasaran itu keren.'],['Kartu Kecil 💌','Satu hal yang aku suka darimu: kamu bisa bikin suasana jadi hangat tanpa berusaha keras.'],['Koleksi: Kacamata Langit 😎','Kacamata itu cocok banget buatmu. Tapi coba dilepas sebentar waktu menatap bulan, biar warnanya kelihatan asli.'],['Hadiah Seberang 🌟','Evaaan, terima kasih sudah jadi teman yang bikin tenang. Itu jarang, lho.'],['Kartu Kecil 💌','Semoga kamu selalu dikelilingi orang-orang yang tulus. Kamu pantas mendapatkannya.'],['Peti Terakhir 🎀','Kamu menemukan semuanya! Semoga dunia kecil ini jadi kenangan yang manis. Dari temanmu 🌙']];
-const CH=[[330,0],[735,1],[1850,2],[2150,3],[2700,4]].map(a=>({x:a[0],id:a[1],open:false})),BOTTLE={x:1380,id:5,open:false};
+const MSG=[['Peti Pertama 🎁','Hai Evaaan! Kamu menemukan peti pertama. Kata Lumi, orang yang penasaran itu keren.'],['Kartu Kecil 💌','Satu hal yang aku suka darimu: kamu bisa bikin suasana jadi hangat tanpa berusaha keras.'],['Koleksi: Kacamata Langit 😎','Kacamata itu cocok banget buatmu. Tapi coba dilepas sebentar waktu menatap bulan, biar warnanya kelihatan asli.'],['Hadiah Seberang 🌟','Evaaan, terima kasih sudah jadi teman yang bikin tenang. Itu jarang, lho.'],['Kartu Kecil 💌','Semoga kamu selalu dikelilingi orang-orang yang tulus. Kamu pantas mendapatkannya.'],['Peti Terakhir 🎀','Kamu menemukan semuanya! Semoga dunia kecil ini jadi kenangan yang manis. Dari temanmu 🌙'],['Peti Kunang-kunang ✨','Hei, jangan lupa istirahat sebentar dan minum air, ya. Kamu sudah menjelajah jauh banget!'],['Peti Kejutan 🎁','Kamu mungkin nggak sadar, tapi kehadiranmu sering bikin hari orang lain terasa lebih ringan.'],['Peti Pantai 🐚','Semoga hari ini ada hal kecil yang bikin kamu tersenyum. Kalau belum, semoga surat ini jadi salah satunya 💙'],['Peti Bulan 🌙','Kalau capek, berhenti dulu juga nggak apa-apa. Aku tetap bangga sama setiap langkahmu.']];
+const CH=[[330,0],[430,6],[735,1],[870,7],[1850,2],[2040,8],[2150,3],[2580,9],[2700,4]].map(a=>({x:a[0],id:a[1],open:false})),BOTTLE={x:1380,id:5,open:false};
 const NPC=[{n:'Kapten Ombak',x:935,s:'npc_kapten',say:()=>{const n=got.size;if(n<5)return['Halo, Evaaan! Aku Kapten Ombak, penjaga dermaga ini.','Kudengar bintang-bintang jatuh di seluruh pulau. Kumpulkan 5 saja, nanti kuberi hadiah.','Sekarang kamu baru punya '+n+'. Semangat!'];if(!localStorage.claimK2){localStorage.claimK2=1;dispatchEvent(new Event('addstar'));dispatchEvent(new Event('addstar'));return['Wah, kamu berhasil! Bintangmu sudah lebih dari 5.','Ini hadiahnya: dua bintang tambahan, dan satu nasihat dari pelaut tua.','Kalau badai datang, jangan melawan ombak. Berlayarlah pelan-pelan bersama orang yang kamu percaya.']}return['Kapten bangga sama kamu, Evaaan. Jangan lupa naik perahunya, ya!']}},
 {n:'Kakek Kunang',x:690,s:'npc_kakek',say:()=>['Ssst... dengar? Kunang-kunang sedang bercerita.','Mereka bilang ada pemuda berkacamata yang suka menjelajah. Itu kamu, bukan?','Terus berjalan. Hal-hal baik biasanya ada di tikungan berikutnya.']},
 {n:'Nenek Bintang',x:1900,s:'npc_nenek',say:()=>['Ah, ada tamu! Di sini, setiap bintang adalah doa yang belum terkabul.','Semoga doa-doamu satu per satu terkabul, Nak.','Dan jangan terlalu keras pada dirimu, ya.']},
@@ -94,6 +94,13 @@ function tp(i){if(busy||MOD.classList.contains('on'))return;busy=1;$('fade').cla
 function say(t,d=3.2){quip=t;qt=d}
 function openChest(c){if(c.open)return;c.open=true;opened.add(c.id);localStorage.setItem('chests2',JSON.stringify([...opened]));dispatchEvent(new Event('addstar'));const m=MSG[c.id];window.openGift?window.openGift(m[0],[m[1]],'face_surprise'):say(m[1])}
 function act(){if(!near||busy)return;near.f()}
+$('repeatbtn').onclick=()=>{
+ if(!confirm('Ulangi petualangan? Bintang dan peti di pulau akan muncul lagi. Total bintangmu tetap tersimpan.'))return;
+ got.clear();opened.clear();STARS.forEach(st=>st.t=false);CH.forEach(chest=>chest.open=false);BOTTLE.open=false;
+ localStorage.removeItem('stars2');localStorage.removeItem('chests2');localStorage.removeItem('claimK2');
+ near=null;hint.classList.remove('on');$('stc').textContent='⭐ '+(localStorage.getItem('stars')||0)+'   💎 0/10';
+ say('Petualangan dimulai lagi! Cari bintang dan peti yang muncul kembali ✨',4);
+};
 // ---------- update ----------
 function update(dt){
  const m=MOD.classList.contains('on')||busy;
@@ -121,7 +128,7 @@ function update(dt){
  STARS.forEach(st=>{if(!st.t&&Math.abs(P.x-st.x)<14&&Math.abs(P.y+st.h-26)<34){st.t=1;got.add(st.id);localStorage.setItem('stars2',JSON.stringify([...got]));dispatchEvent(new Event('addstar'));say('Dapat bintang! ✨',2)}});
  if(Math.random()<dt*3)LV.push({x:Math.random()*VW,y:-4,vx:8+Math.random()*10,vy:12+Math.random()*10,p:Math.random()*6,c:Math.random()<.5?'#7bd34a':'#c8ea6a'});
  LV.forEach(l=>{l.x+=(l.vx+Math.sin(T*2+l.p)*10)*dt;l.y+=l.vy*dt});for(let i=LV.length-1;i>=0;i--)if(LV[i].y>VH||LV[i].x>VW+10)LV.splice(i,1);
- if(Math.random()<.4)$('stc').textContent='⭐ '+(localStorage.getItem('stars')||0)+'   💎 '+(opened.size)+'/6';
+ if(Math.random()<.4)$('stc').textContent='⭐ '+(localStorage.getItem('stars')||0)+'   💎 '+(opened.size)+'/10';
 }
 // ---------- gambar ----------
 const spr=(n,x,y,flip,sc=1)=>{const i=SPR[n];if(!i)return;const w=Math.round(i.width*sc),h=Math.round(i.height*sc);g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.drawImage(i,-Math.round(w/2),-h,w,h);g.restore()};
@@ -184,10 +191,3 @@ function draw(){
  // semak depan (paralaks)
  BUSH.forEach((b,i)=>{const x=Math.round(b+ox*1.0);if(x<-40||x>W+40)return;if(BAY[0]<b&&b<BAY[1])return;g.drawImage(bushC,x-17,GY-8+(i%3))});
  // kunang-kunang & daun
- for(let i=0;i<22;i++){const fx=((i*131+T*(6+i%5))%(W+60))-30,fy=GY-14-((i*37)%90)+Math.sin(T*1.3+i)*8,a=.4+.6*Math.abs(Math.sin(T*2+i));g.fillStyle=`rgba(210,240,110,${a})`;g.fillRect(Math.round(fx),Math.round(fy),1,1);if(a>.8)gl(glow,fx,fy,10,.4)}
- LV.forEach(l=>{g.fillStyle=l.c;g.fillRect(Math.round(l.x),Math.round(l.y),2,1);g.fillRect(Math.round(l.x)+1,Math.round(l.y)+1,1,1)});
- g.drawImage(vig,0,0);
-}
-rs();addEventListener('resize',rs);
-requestAnimationFrame(function f(ts){requestAnimationFrame(f);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(I.classList.contains('hide'))return;T+=dt;update(dt);draw()});
-})();
