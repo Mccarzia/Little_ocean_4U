@@ -45,6 +45,8 @@ h1{font-family:var(--px);font-size:clamp(18px,4.5vw,40px);line-height:1.5;text-s
 /* island */
 #island{justify-content:flex-start}
 #home{position:fixed;top:12px;left:12px;z-index:6;font-size:11px;padding:12px 14px}
+.sound-toggle{position:fixed;top:12px;right:118px;z-index:7;font-size:10px;padding:10px 12px;min-height:40px}
+.music-controls{position:fixed;top:12px;right:228px;z-index:7;display:flex;align-items:center;gap:5px}.music-controls .pxbtn{font-size:9px;padding:9px 10px;min-height:40px;white-space:nowrap}.music-controls small{position:absolute;top:100%;right:0;background:var(--deep);padding:4px 7px;font-size:10px;white-space:nowrap}
 .scene{position:relative;width:min(760px,96vw);height:min(520px,60vh);margin-top:9vh}
 .land{position:absolute;left:8%;right:8%;bottom:6%;height:42%;background:#4a8a5c;clip-path:polygon(0 60%,6% 30%,20% 15%,40% 8%,70% 10%,88% 25%,100% 60%,94% 85%,70% 100%,30% 100%,8% 88%);box-shadow:inset 0 -24px 0 #d9c58f}
 .lh{position:absolute;left:46%;bottom:38%;width:40px;height:120px;background:repeating-linear-gradient(var(--cream) 0 20px,#c9534f 20px 40px);clip-path:polygon(15% 100%,85% 100%,70% 0,30% 0)}
@@ -55,11 +57,12 @@ h1{font-family:var(--px);font-size:clamp(18px,4.5vw,40px);line-height:1.5;text-s
 .h1{left:6%;top:22%}.h2{left:2%;top:58%;animation-delay:-1s}.h3{left:70%;top:6%;animation-delay:-2s}.h4{left:78%;top:46%;animation-delay:-.5s}.h5{left:40%;top:62%;animation-delay:-3s}.h6{left:36%;top:2%;animation-delay:-1.5s}
 #lumiIsland{position:fixed;right:16px;bottom:16px}
 @media(max-width:640px){
- .scene{height:auto;margin-top:64px;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 6px}
+ .scene{height:auto;margin-top:120px;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 6px}
  .land,.lh,.hut{display:none}
  .hotspot{position:static;min-height:96px;animation:none}
  #island{justify-content:flex-start;overflow:auto}
  #lumiIsland{bottom:10px}
+ .music-controls{top:58px;left:12px;right:12px;width:calc(100vw - 24px);justify-content:center;flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -67,6 +70,9 @@ h1{font-family:var(--px);font-size:clamp(18px,4.5vw,40px);line-height:1.5;text-s
 <body>
 <div id="sky"><div id="moon"></div></div>
 <div class="sea"><div class="wave w3"></div><div class="wave w2"></div><div class="wave w1"></div></div>
+<button class="pxbtn sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 EFEK ON</button>
+<div class="music-controls"><input id="localMusicFile" type="file" accept="audio/*" hidden><button class="pxbtn" id="chooseMusic" type="button">🎵 PILIH FILE</button><button class="pxbtn" id="musicToggle" type="button" disabled>▶ PUTAR</button><button class="pxbtn" id="originalMusicToggle" type="button" aria-pressed="false">♫ MUSIK OCEAN</button><small id="musicStatus" aria-live="polite">Musik orisinal · dibuat di browser</small></div>
+<audio id="localMusic" preload="none" loop></audio>
 
 <section class="screen" id="welcome">
   <div id="lumiW" class="lumiHost"></div>
@@ -119,6 +125,7 @@ function burst(x,y,n=10){for(let i=0;i<n;i++){const s=document.createElement('i'
 const lines=["Halo! Aku Lumi 🌙","Laut malam ini tenang, ya.","Hihi, geli!","Coba klik bangunan di pulau!","Bintangnya banyak banget malam ini ✨","Aku jagain pulau ini lho."];
 let li=0;
 lumis.forEach(l=>l.addEventListener('click',e=>{
+  playSfx('sparkle');
   l.classList.remove('pop');void l.offsetWidth;l.classList.add('pop');
   const r=l.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);
   say(l,lines[li++%lines.length],3000,li%2?'happy':'surprised');
@@ -129,8 +136,90 @@ for(let i=0;i<60;i++){const s=document.createElement('i');s.className='star';s.s
 // navigation
 const W=document.getElementById('welcome'),I=document.getElementById('island');
 const go=(to)=>{W.classList.toggle('hide',to!=='w');I.classList.toggle('hide',to!=='i')};
-document.getElementById('start').onclick=e=>{burst(e.clientX,e.clientY,16);go('i');setTimeout(()=>say(lumis[1],"Selamat datang di pulaunya! Pilih tempat yang mau dikunjungi.",4000,'happy'),700)};
-document.getElementById('home').onclick=()=>{go('w');setTimeout(()=>say(lumis[0],"Selamat datang kembali!",2500,'happy'),500)};
+const AudioContextType=window.AudioContext||window.webkitAudioContext;
+const SFX={click:[[620,0,.055]],step:[[260,0,.045]],sparkle:[[660,0,.08],[920,.07,.12]],collect:[[740,0,.08],[990,.08,.14]],jump:[[330,0,.1],[520,.05,.15]],hit:[[220,0,.12],[130,.09,.17]],win:[[523,0,.13],[659,.1,.13],[784,.2,.2]],letter:[[660,0,.1],[880,.1,.17]]};
+let sfxContext=null,sfxEnabled=localStorage.getItem('sfx')!=='off';
+const soundButton=document.getElementById('soundToggle'),originalMusicButton=document.getElementById('originalMusicToggle');
+const updateSoundButton=()=>{soundButton.textContent=(sfxEnabled?'🔊 EFEK ON':'🔇 EFEK OFF');soundButton.setAttribute('aria-pressed',String(sfxEnabled))};
+window.playSfx=(name='click')=>{
+  if(!sfxEnabled||!AudioContextType)return;
+  if(!sfxContext)sfxContext=new AudioContextType();
+  if(sfxContext.state==='suspended')sfxContext.resume().catch(error=>console.error('Audio belum bisa diputar:',error));
+  (SFX[name]||SFX.click).forEach(([frequency,delay,duration])=>{
+    const start=sfxContext.currentTime+delay,osc=sfxContext.createOscillator(),gain=sfxContext.createGain();
+    osc.type='square';osc.frequency.setValueAtTime(frequency,start);osc.frequency.exponentialRampToValueAtTime(frequency*.72,start+duration);
+    gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.045,start+.01);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    osc.connect(gain);gain.connect(sfxContext.destination);osc.start(start);osc.stop(start+duration);
+  });
+};
+soundButton.onclick=()=>{sfxEnabled=!sfxEnabled;localStorage.setItem('sfx',sfxEnabled?'on':'off');updateSoundButton();if(sfxEnabled)playSfx('click')};
+if(!AudioContextType){soundButton.disabled=true;soundButton.textContent='AUDIO TIDAK DIDUKUNG';originalMusicButton.disabled=true;originalMusicButton.textContent='AUDIO TIDAK DIDUKUNG'}else updateSoundButton();
+const musicFile=document.getElementById('localMusicFile'),music=document.getElementById('localMusic'),musicButton=document.getElementById('musicToggle'),musicStatus=document.getElementById('musicStatus');
+let musicUrl=null,musicName='',originalMusicContext=null,originalMusicMaster=null,originalMusicTimer=null,originalMusicRunning=false;
+music.volume=.4;
+const playLocalMusic=()=>music.play().then(()=>{musicButton.textContent='⏸ JEDA';musicStatus.textContent='Memutar lokal: '+musicName}).catch(error=>{musicButton.textContent='▶ PUTAR';musicStatus.textContent='Gagal memutar file ini';console.error('Musik lokal gagal diputar:',error)});
+const originalTempo=76,originalBeat=60/originalTempo,originalBar=originalBeat*4,originalLoop=originalBar*4;
+const originalChords=[[55,59,62,69],[50,57,62,66],[52,55,59,62],[48,55,60,62,64]];
+const originalMelody=[74,null,71,69,67,null,69,71,74,null,76,74,71,null,69,67];
+function originalFrequency(note){return 440*Math.pow(2,(note-69)/12)}
+function playOriginalNote(context,master,note,start,duration,voice,volume,attack,release){
+  const oscillator=context.createOscillator(),filter=context.createBiquadFilter(),gain=context.createGain();
+  oscillator.type=voice==='pad'?'sine':'triangle';
+  oscillator.frequency.setValueAtTime(originalFrequency(note),start);
+  filter.type='lowpass';filter.frequency.setValueAtTime(voice==='bass'?480:voice==='pad'?1700:3200,start);
+  gain.gain.setValueAtTime(.0001,start);
+  gain.gain.linearRampToValueAtTime(volume,start+attack);
+  gain.gain.setTargetAtTime(.0001,start+Math.max(attack,duration-release),Math.max(.025,release/3.5));
+  oscillator.connect(filter);filter.connect(gain);gain.connect(master);
+  oscillator.start(start);oscillator.stop(start+duration);
+}
+function scheduleOriginalLoop(context,master,start){
+  if(!originalMusicRunning||context!==originalMusicContext)return;
+  originalChords.forEach((chord,barIndex)=>{
+    const barStart=start+barIndex*originalBar;
+    chord.forEach(note=>playOriginalNote(context,master,note,barStart,originalBar*.96,'pad',.009,.65,.7));
+    const root=chord[0]-12;
+    [0,2].forEach(beat=>playOriginalNote(context,master,root,barStart+beat*originalBeat,.7,'bass',.025,.015,.32));
+    const arpeggio=[chord[2],chord[1],chord[3],chord[1],chord[2],chord[1],chord[0],chord[1]];
+    arpeggio.forEach((note,step)=>playOriginalNote(context,master,note,barStart+step*originalBeat/2,.42,'pluck',.012,.012,.2));
+  });
+  originalMelody.forEach((note,step)=>{
+    if(note!==null)playOriginalNote(context,master,note,start+(step+.5)*originalBeat,.62,'melody',.018,.025,.28);
+  });
+  originalMusicTimer=setTimeout(()=>scheduleOriginalLoop(context,master,context.currentTime+.3),(originalLoop-.3)*1000);
+}
+function startOriginalMusic(){
+  if(!AudioContextType){musicStatus.textContent='Browser ini tidak mendukung musik';return}
+  try{originalMusicContext=new AudioContextType()}catch(error){musicStatus.textContent='Musik orisinal gagal dimulai';console.error('Audio musik tidak dapat dibuat:',error);return}
+  originalMusicMaster=originalMusicContext.createGain();
+  originalMusicMaster.gain.setValueAtTime(.0001,originalMusicContext.currentTime);
+  originalMusicMaster.gain.linearRampToValueAtTime(.65,originalMusicContext.currentTime+1.2);
+  originalMusicMaster.connect(originalMusicContext.destination);
+  const context=originalMusicContext,master=originalMusicMaster;
+  originalMusicRunning=true;originalMusicButton.textContent='♫ JEDA MUSIK';originalMusicButton.setAttribute('aria-pressed','true');
+  context.resume().then(()=>{
+    if(originalMusicRunning&&context===originalMusicContext)scheduleOriginalLoop(context,master,context.currentTime+.15);
+  }).catch(error=>{stopOriginalMusic(false);musicStatus.textContent='Musik orisinal gagal diputar';console.error('Musik orisinal gagal diputar:',error)});
+}
+function stopOriginalMusic(updateStatus=true){
+  if(!originalMusicRunning)return;
+  originalMusicRunning=false;clearTimeout(originalMusicTimer);originalMusicTimer=null;
+  const context=originalMusicContext,master=originalMusicMaster;
+  originalMusicContext=null;originalMusicMaster=null;originalMusicButton.textContent='♫ MUSIK OCEAN';originalMusicButton.setAttribute('aria-pressed','false');
+  if(master&&context&&context.state!=='closed'){
+    master.gain.cancelScheduledValues(context.currentTime);
+    master.gain.setTargetAtTime(.0001,context.currentTime,.12);
+    setTimeout(()=>context.close().catch(error=>console.error('Audio musik gagal ditutup:',error)),500);
+  }
+  if(updateStatus)musicStatus.textContent='Musik orisinal berhenti';
+}
+document.getElementById('chooseMusic').onclick=()=>{playSfx('click');musicFile.click()};
+musicFile.onchange=()=>{const file=musicFile.files[0];if(!file)return;stopOriginalMusic(false);if(musicUrl)URL.revokeObjectURL(musicUrl);music.pause();musicName=file.name;musicUrl=URL.createObjectURL(file);music.src=musicUrl;music.load();musicButton.disabled=false;musicStatus.textContent='File lokal dipilih: '+musicName;playLocalMusic()};
+musicButton.onclick=()=>{playSfx('click');if(!musicUrl)return;stopOriginalMusic(false);if(music.paused)playLocalMusic();else music.pause()};
+originalMusicButton.onclick=()=>{playSfx('click');if(originalMusicRunning){stopOriginalMusic();return}music.pause();musicStatus.textContent='Memutar musik orisinal · nada dan harmoni buatan sendiri';startOriginalMusic()};
+music.onpause=()=>{if(musicUrl&&!originalMusicRunning){musicButton.textContent='▶ PUTAR';musicStatus.textContent='Dijeda lokal: '+musicName}};
+document.getElementById('start').onclick=e=>{playSfx('click');burst(e.clientX,e.clientY,16);go('i');setTimeout(()=>say(lumis[1],"Selamat datang di pulaunya! Pilih tempat yang mau dikunjungi.",4000,'happy'),700)};
+document.getElementById('home').onclick=()=>{playSfx('click');go('w');setTimeout(()=>say(lumis[0],"Selamat datang kembali!",2500,'happy'),500)};
 setTimeout(()=>say(lumis[0],"Hai! Klik aku, atau mulai jelajah ✨",4000,'happy'),900);
 </script>
 <script src="supabase.min.js"></script>
