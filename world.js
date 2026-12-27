@@ -26,7 +26,8 @@ const NPC=[{n:'Kapten Ombak',x:935,s:'npc_kapten',say:()=>{const n=got.size;if(n
 {n:'Penjaga Mercusuar',x:2400,s:'npc_penjaga',say:()=>['Selamat malam, Evaaan. Lampu itu tidak boleh padam, supaya semua perahu bisa pulang.','Kata orang, siapa pun yang menatap bulan dari sini akan merasa lebih tenang.','Coba lihat langit sebentar. Gratis, kok.']}];
 const SP_NAMES='idle idle34 walkR side back sit read lie run1 run2 jump cat thumb npc_kapten npc_penjaga npc_nenek npc_kakek ic_dots ic_heart ic_q ic_scribble ic_star ic_sparkle'.split(' '),SPR={};
 const worldScript=[...document.scripts].find(script=>script.src.endsWith('/world.js'));
-const spriteBase=new URL('sprites/',worldScript?worldScript.src:document.baseURI);
+const worldBase=new URL('.',worldScript?worldScript.src:document.baseURI);
+const spriteFallbackBase=new URL('sprites/',worldBase);
 const got=new Set(JSON.parse(localStorage.getItem('stars2')||'[]')),opened=new Set(JSON.parse(localStorage.getItem('chests2')||'[]'));
 CH.forEach(c=>c.open=opened.has(c.id));BOTTLE.open=opened.has(5);
 const STARS=[[180,34],[330,52],[470,30],[690,44],[900,58],[1250,30],[1500,36],[1790,32],[2100,56],[2380,40]].map((p,i)=>({x:p[0],h:p[1],id:'s'+i,t:got.has('s'+i)}));
@@ -80,7 +81,7 @@ function build(){
  bld.chest=[0,1].map(o=>{const c=mk(18,14),y=c.getContext('2d');fr(y,'#6a4630',1,o?7:5,16,8);fr(y,'#c9a04a',1,o?7:5,16,2);fr(y,'#c9a04a',7,o?7:5,4,8);fr(y,'#ffe27a',8,o?10:8,2,2);if(o){fr(y,'#7a5236',1,1,16,5);fr(y,'#c9a04a',1,1,16,1);fr(y,'#ffe9a8',3,6,12,1)}else{fr(y,'#7a5236',1,2,16,4);fr(y,'#c9a04a',1,2,16,1)}return c});
 }
 const rs=()=>{s=Math.max(2,Math.round(innerHeight/230));cv.width=Math.ceil(innerWidth/s);cv.height=Math.ceil(innerHeight/s);g.imageSmoothingEnabled=false;build()};
-SP_NAMES.forEach(n=>{const i=new Image();i.onload=()=>{SPR[n]=i};i.onerror=()=>console.error('Gagal memuat sprite:',i.src);i.src=new URL(n+'.png',spriteBase).href});
+SP_NAMES.forEach(n=>{const i=new Image();let triedFallback=false;i.onload=()=>{SPR[n]=i};i.onerror=()=>{if(!triedFallback){triedFallback=true;i.src=new URL(n+'.png',spriteFallbackBase).href;return}console.error('Gagal memuat sprite:',i.src)};i.src=new URL(n+'.png',worldBase).href});
 // ---------- input ----------
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(I.classList.contains('hide')||MOD.classList.contains('on'))return;if(k.startsWith('arrow')||k===' ')e.preventDefault();keys[k]=1;idle=0;if(['e','enter'].includes(k))act();if('1234'.includes(k)&&k.length===1)emo={i:['ic_dots','ic_heart','ic_q','ic_star'][+k-1],t:1.6};if(k==='m')ml.classList.toggle('on')});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
@@ -102,7 +103,7 @@ function update(dt){
  const spd=P.riding?58:76;P.vx+=(ix*spd-P.vx)*Math.min(1,dt*9);
  if(P.riding){boat.x=Math.max(BW,Math.min(BE,boat.x+P.vx*dt));P.x=boat.x;P.y=0}
  else{P.x+=P.vx*dt;WALK.forEach((w,i)=>{});let ok=WALK.some(w=>P.x>=w[0]&&P.x<=w[1]);if(!ok){P.x=P.x<1365?WALK[0][1]:WALK[1][0];P.vx=0}
-  if(want&&P.on){P.vy=-250;P.on=0;idle=0}P.vy+=620*dt;P.y+=P.vy*dt;if(P.y>=0){if(!P.on&&P.vy>120)landT=.12;P.y=0;P.vy=0;P.on=1}}
+  if(want&&P.on){P.vy=-250;P.on=0;idle=0;if(window.playSfx)window.playSfx('jump')}P.vy+=620*dt;P.y+=P.vy*dt;if(P.y>=0){if(!P.on&&P.vy>120)landT=.12;P.y=0;P.vy=0;P.on=1}}
  if(landT>0)landT-=dt;
  if(!P.riding){const tg=P.x<1365?BW:BE;if(Math.abs(boat.x-tg)>1)boat.x+=Math.sign(tg-boat.x)*Math.min(Math.abs(tg-boat.x),70*dt)}
  const tgt=Math.max(0,Math.min(WW-VW,P.x-VW/2+P.f*22));cam+=(tgt-cam)*Math.min(1,dt*4);
