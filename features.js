@@ -4,17 +4,18 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
 const featuresScript=[...document.scripts].find(script=>script.src.endsWith('/features.js'));
-const spriteBase=new URL('sprites/',featuresScript?featuresScript.src:document.baseURI);
-const spriteUrl=name=>new URL(name+'.png',spriteBase).href;
+const featuresBase=new URL('.',featuresScript?featuresScript.src:document.baseURI);
+const spriteUrl=name=>new URL(name+'.png',featuresBase).href;
+const fallbackSpriteUrl=name=>new URL('sprites/'+name+'.png',featuresBase).href;
 document.head.insertAdjacentHTML('beforeend',`<style>
 #mod{position:fixed;inset:0;z-index:8;background:#101d36e6;display:none;align-items:center;justify-content:center}#mod.on{display:flex}
 .mbox{position:relative;background:var(--deep);box-shadow:0 0 0 4px var(--moon);width:min(680px,94vw);max-height:88vh;overflow:auto;padding:22px 18px}
 .mbox h2{font-family:var(--px);font-size:13px;line-height:1.6;margin:0 40px 14px 0}.mx{position:absolute;top:10px;right:10px;padding:8px 10px!important;min-height:0!important;font-size:11px!important}
 .mbox input,.mbox textarea,.mbox select{width:100%;padding:12px;margin:0 0 10px;background:var(--navy);color:var(--cream);border:2px solid var(--ocean);font:inherit;font-size:16px}
 .mbox .pxbtn{font-size:10px;padding:12px 14px;margin:4px 4px 4px 0}.mbox p{color:var(--moon);font-weight:600;margin:0 0 10px}
-.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mc,.tc{aspect-ratio:1;font-size:28px;background:var(--ocean);border:0;min-height:56px}.mc.up{background:var(--cream)}
-.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px}.tc{font-family:var(--px)}
-#sky2{position:relative;height:300px;background:var(--navy);overflow:hidden;touch-action:manipulation}.fs{position:absolute;font-size:30px;background:0;border:0;transition:top 3s linear;padding:6px}
+.arcade-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.arcade-tile{background:var(--navy);padding:14px;text-align:left;border-left:4px solid var(--moon)}.arcade-tile p{min-height:42px;margin:8px 0!important}
+.maze-grid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;width:min(100%,390px);margin:14px auto;user-select:none;touch-action:manipulation}.maze-cell{display:grid;place-items:center;aspect-ratio:1;min-width:0;border-radius:3px;font-size:clamp(11px,4vw,20px);line-height:1}.maze-wall{background:var(--ocean);box-shadow:inset 0 -2px 0 var(--deep)}.maze-floor{background:#0b1931}.maze-controls{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,42px);justify-content:center;gap:5px;margin:10px auto}.maze-controls button{background:var(--ocean);border:2px solid var(--moon);font-size:18px}.maze-controls [data-move="up"]{grid-column:2}.maze-controls [data-move="left"]{grid-column:1;grid-row:2}.maze-controls [data-move="down"]{grid-column:2;grid-row:2}.maze-controls [data-move="right"]{grid-column:3;grid-row:2}.maze-status{text-align:center;min-height:24px}
+.runner-stage{position:relative;height:190px;overflow:hidden;background:linear-gradient(#122648 72%,#1d3b60 72%);border-bottom:4px solid var(--moon);margin:12px 0;touch-action:manipulation;cursor:pointer}.runner-ground{position:absolute;left:0;right:0;bottom:20px;border-top:2px dashed #8bbbd3;opacity:.7}.runner-dino{position:absolute;left:40px;bottom:22px;font-size:38px;line-height:1;filter:drop-shadow(2px 2px 0 #101d36)}.runner-cactus{position:absolute;bottom:20px;font-size:30px;line-height:1}.runner-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}.maze-reward{background:var(--navy);padding:16px;margin-top:12px;border-left:4px solid var(--moon);line-height:1.7}.maze-reward p{color:var(--cream)}@media(max-width:420px){.arcade-menu{grid-template-columns:1fr}.maze-grid{gap:2px}.maze-controls{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px)}}
 .item{background:var(--navy);padding:12px;margin-bottom:10px;border-left:4px solid var(--moon)}.item small{color:var(--moon)}
 .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}.pol{background:var(--cream);color:var(--navy);padding:8px 8px 12px;transform:rotate(-1.5deg);cursor:pointer}.pol:nth-child(even){transform:rotate(1.5deg)}.pol img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.pol small{display:block;font-weight:800;margin-top:6px}
 .big{position:fixed;inset:0;z-index:12;background:#000d;display:flex;align-items:center;justify-content:center}.big img{max-width:94vw;max-height:90vh}
@@ -25,15 +26,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 document.body.insertAdjacentHTML('beforeend','<div id="mod"><div class="mbox"><button class="pxbtn mx" id="mx">✕</button><h2 id="mt"></h2><div id="mb"></div></div></div><div id="toast"></div>');
 const B=h=>$('#mb').innerHTML=h;
+const bindSpriteFallbacks=()=>$$('#mb [data-sprite-name]').forEach(img=>{img.onerror=()=>{if(img.dataset.fallbackTried){console.error('Gagal memuat sprite:',img.src);return}img.dataset.fallbackTried='true';img.src=fallbackSpriteUrl(img.dataset.spriteName)}});
+const sfx=name=>{if(window.playSfx)window.playSfx(name)};
 const toast=(m,err)=>{const t=$('#toast');t.textContent=(err?'⚠ ':'✓ ')+m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3000)};
 const cheer=()=>{for(let i=0;i<5;i++)setTimeout(()=>burst(innerWidth*Math.random(),innerHeight*.4,12),i*120)};
 let stars=+localStorage.getItem('stars')||0;
-const addStar=n=>{stars+=n;localStorage.setItem('stars',stars);toast(`+${n} bintang! Total: ${stars} ⭐`)};
+const addStar=n=>{stars+=n;localStorage.setItem('stars',stars);toast(`+${n} bintang! Total: ${stars} ⭐`);sfx('collect')};
 addEventListener('addstar',()=>addStar(1));
 let stop=()=>{};
-const close=()=>{stop();stop=()=>{};$('#mod').classList.remove('on')};
+const close=()=>{sfx('click');stop();stop=()=>{};$('#mod').classList.remove('on')};
 $('#mx').onclick=close;
-const end=(msg,again,star)=>{cheer();if(star)addStar(1);$('#mb').insertAdjacentHTML('beforeend',`<div class="win"><p>${msg}</p><button class="pxbtn" id="again">MAIN LAGI</button></div>`);$('#again').onclick=again};
 
 // ---------- auth gate ----------
 async function gate(fn){
@@ -46,39 +48,53 @@ async function gate(fn){
 const nameOf=u=>(u.email||'').split('@')[0];
 
 // ---------- games ----------
-function memory(){
-  const e=['🌙','⭐','🐚','🐠','🐙','⚓','🌊','🐢'],d=[...e,...e].sort(()=>Math.random()-.5);let open=[],lock=false,mv=0,ok=0;
-  B(`<p>Langkah: <b id="mv">0</b></p><div class="g4">${d.map((x,i)=>`<button class="mc pxbtn" data-i="${i}">?</button>`).join('')}</div>`);
-  $$('.mc').forEach(b=>b.onclick=()=>{
-    if(lock||b.classList.contains('up'))return;b.classList.add('up');b.textContent=d[b.dataset.i];open.push(b);
-    if(open.length<2)return;mv++;$('#mv').textContent=mv;const[a,c]=open;
-    if(a.textContent===c.textContent){open=[];if(++ok===8)end(`Selesai dalam ${mv} langkah! Ingatanmu setajam mercusuar 🔦`,memory,1)}
-    else{lock=true;setTimeout(()=>{[a,c].forEach(x=>{x.classList.remove('up');x.textContent='?'});open=[];lock=false},700)}
-  });
+function maze(){
+  sfx('click');
+  const grid=Array.from({length:9},()=>Array(13).fill('#'));
+  const tunnel=(r1,c1,r2,c2)=>{const dr=Math.sign(r2-r1),dc=Math.sign(c2-c1);let r=r1,c=c1;for(;;){grid[r][c]='.';if(r===r2&&c===c2)break;r+=dr;c+=dc}};
+  [[1,1,1,5],[1,5,3,5],[3,1,3,5],[3,1,5,1],[5,1,5,4],[5,4,7,4],[7,4,7,10],[7,10,3,10],[3,8,3,10],[3,8,1,8],[1,8,1,11],[1,11,5,11],[5,7,5,11],[5,7,7,7],[7,7,7,11]].forEach(path=>tunnel(...path));
+  grid[1][1]='S';grid[5][4]='K';grid[7][11]='E';
+  let player={r:1,c:1},hasLetter=false,finished=false;
+  B(`<p>Temukan surat kecil 💌, lalu bawa ke peti hadiah 🎁.</p><div class="maze-grid" id="mazeGrid" aria-label="Labirin bintang"></div><p class="maze-status" id="mazeStatus" aria-live="polite">Gunakan tombol panah atau WASD untuk berjalan.</p><div class="maze-controls" aria-label="Kontrol labirin"><button data-move="up" aria-label="Atas">▲</button><button data-move="left" aria-label="Kiri">◀</button><button data-move="down" aria-label="Bawah">▼</button><button data-move="right" aria-label="Kanan">▶</button></div><button class="pxbtn" id="mazeMenu">← KEMBALI KE ARCADE</button>`);
+  const render=()=>{$('#mazeGrid').innerHTML=grid.map((row,r)=>row.map((cell,c)=>`<span class="maze-cell ${cell==='#'?'maze-wall':'maze-floor'}">${player.r===r&&player.c===c?'🧑':cell==='K'?(hasLetter?'✨':'💌'):cell==='E'?'🎁':''}</span>`).join('')).join('')};
+  const finish=()=>{if(finished)return;finished=true;stop();stop=()=>{};cheer();sfx('win');addStar(1);
+    B(`<div class="maze-reward"><h3>Surat rahasia buat Evaaan 💌</h3><p>Hai, kamu berhasil menemukan jalan sampai ke sini! Aku tahu kadang jalan di depan terasa berliku, tapi kamu selalu bisa melangkah pelan-pelan sampai ketemu jalan keluarnya.</p><p>Aku senang kamu mampir ke dunia kecil ini. Jangan lupa makan enak, minum air, dan istirahat juga, ya. Kamu sudah berusaha banyak hari ini—aku bangga sama kamu. Peluk jauh! 💙</p><p>Hadiahmu: ⭐ 1 bintang</p><button class="pxbtn" id="mazeAgain">MAIN LAGI</button><button class="pxbtn" id="mazeBack">ARCADE</button></div>`);
+    $('#mazeAgain').onclick=maze;$('#mazeBack').onclick=returnArcade;
+  };
+  const move=(dr,dc)=>{if(finished)return;const r=player.r+dr,c=player.c+dc;if(r<0||r>=grid.length||c<0||c>=grid[r].length||grid[r][c]==='#')return;player={r,c};sfx('step');
+    if(grid[r][c]==='K'&&!hasLetter){hasLetter=true;sfx('letter');$('#mazeStatus').textContent='Suratnya sudah kamu temukan! Sekarang cari peti hadiah 🎁.'}
+    else if(grid[r][c]==='E'){if(hasLetter){finish();return}$('#mazeStatus').textContent='Peti masih terkunci—cari surat kecil dulu 💌'}
+    render();
+  };
+  const directions={arrowup:[-1,0],w:[-1,0],arrowdown:[1,0],s:[1,0],arrowleft:[0,-1],a:[0,-1],arrowright:[0,1],d:[0,1]};
+  const onKey=e=>{const direction=directions[e.key.toLowerCase()];if(direction){e.preventDefault();move(...direction)}};
+  addEventListener('keydown',onKey);stop=()=>removeEventListener('keydown',onKey);
+  $$('[data-move]').forEach(button=>button.onclick=()=>{const direction={up:[-1,0],down:[1,0],left:[0,-1],right:[0,1]}[button.dataset.move];move(...direction)});
+  $('#mazeMenu').onclick=returnArcade;render();
 }
-function catchStars(){
-  let sc=0,t=20;B(`<p>Skor: <b id="sc">0</b> · Waktu: <b id="tm">20</b>s · Tangkap bintangnya!</p><div id="sky2"></div>`);
-  const sp=setInterval(()=>{const s=document.createElement('button');s.className='fs';s.textContent='⭐';s.style.left=Math.random()*85+'%';s.style.top='-40px';$('#sky2').appendChild(s);
-    requestAnimationFrame(()=>requestAnimationFrame(()=>s.style.top='310px'));setTimeout(()=>s.remove(),3100);
-    s.onclick=()=>{sc++;$('#sc').textContent=sc;const r=s.getBoundingClientRect();burst(r.left,r.top,6);s.remove()}},550);
-  const tm=setInterval(()=>{$('#tm').textContent=--t;if(t<=0){fin()}},1000);
-  const fin=()=>{stop();stop=()=>{};$('#sky2').remove();end(sc>=12?`${sc} bintang! Langit jadi lebih terang 🌟`:`${sc} bintang. Hihi, coba lagi yuk!`,catchStars,sc>=12)};
-  stop=()=>{clearInterval(sp);clearInterval(tm)};
+function dino(){
+  sfx('click');
+  B(`<p>Hindari kaktus dan bertahan sampai skor 100 untuk membuka surat rahasia.</p><p>Skor: <b id="dinoScore">0</b> / 100</p><div class="runner-stage" id="runnerStage" role="button" tabindex="0" aria-label="Ketuk atau tekan spasi untuk melompat"><div class="runner-ground"></div><span class="runner-dino" id="runnerDino">🦖</span></div><div class="runner-actions"><small>Spasi / ↑ / ketuk untuk lompat</small><button class="pxbtn" id="dinoJump">LOMPAT</button></div><button class="pxbtn" id="dinoMenu">← KEMBALI KE ARCADE</button>`);
+  const stage=$('#runnerStage'),player=$('#runnerDino'),scoreEl=$('#dinoScore');let elapsed=0,score=0,y=0,velocity=0,last=0,frame=0,nextSpawn=.8,running=true,finished=false,obstacles=[];
+  const jump=()=>{if(running&&y===0){velocity=500;sfx('jump')}};
+  const onKey=e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='Enter'){e.preventDefault();jump()}};
+  addEventListener('keydown',onKey);stage.addEventListener('pointerdown',jump);$('#dinoJump').onclick=jump;
+  const finish=won=>{if(finished)return;finished=true;stop();stop=()=>{};sfx(won?'win':'hit');if(won){cheer();addStar(1)}
+    B(`<div class="maze-reward"><h3>${won?'Kamu berhasil! Hadiah surat buat Evaaan 💌':'Yah, tertabrak kaktus! 🌵'}</h3><p>Skor: ${score}${won?' — kamu hebat banget!':''}</p>${won?'<p>Hai, pelari hebat. Ingat ya, kamu nggak harus terus berlari kencang. Berhenti sebentar, makan yang enak, minum, dan istirahat juga boleh. Aku selalu dukung kamu, satu langkah demi satu langkah. 💙</p><p>Hadiahmu: ⭐ 1 bintang</p>':'<p>Nggak apa-apa, coba lagi pelan-pelan. Aku tetap bangga kamu sudah mencoba! 💙</p>'}<button class="pxbtn" id="dinoAgain">MAIN LAGI</button><button class="pxbtn" id="dinoBack">ARCADE</button></div>`);
+    $('#dinoAgain').onclick=dino;$('#dinoBack').onclick=returnArcade;
+  };
+  const tick=now=>{if(!running)return;const dt=Math.min(.05,(now-last)/1000||0);last=now;elapsed+=dt;score=Math.floor(elapsed*10);scoreEl.textContent=score;
+    velocity-=1450*dt;y=Math.max(0,y+velocity*dt);if(y===0)velocity=0;player.style.bottom=(22+y)+'px';
+    const width=stage.clientWidth;if(elapsed>=nextSpawn){const obstacle=document.createElement('span');const height=Math.random()<.3?42:30;obstacle.className='runner-cactus';obstacle.textContent='🌵';obstacle.style.left=width+'px';stage.appendChild(obstacle);obstacles.push({el:obstacle,x:width,height});nextSpawn=elapsed+1.15+Math.random()*.55}
+    const speed=235+Math.min(elapsed*8,100);
+    obstacles=obstacles.filter(obstacle=>{obstacle.x-=speed*dt;obstacle.el.style.left=obstacle.x+'px';if(obstacle.x<76&&obstacle.x+26>40&&y<obstacle.height){finish(false);return false}if(obstacle.x<-30){obstacle.el.remove();return false}return true});
+    if(finished)return;if(score>=100){finish(true);return}frame=requestAnimationFrame(tick);
+  };
+  stop=()=>{running=false;cancelAnimationFrame(frame);removeEventListener('keydown',onKey)};
+  $('#dinoMenu').onclick=returnArcade;frame=requestAnimationFrame(tick);
 }
-function ttt(){
-  let b=Array(9).fill(''),over=false;const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  const win=p=>L.find(l=>l.every(i=>b[i]===p));
-  B(`<p>Kamu ❌ lawan Lumi ⭕</p><div class="g3">${b.map((_,i)=>`<button class="tc pxbtn" data-i="${i}"></button>`).join('')}</div>`);
-  const draw=()=>$$('.tc').forEach((x,i)=>x.textContent=b[i]==='X'?'❌':b[i]==='O'?'⭕':'');
-  const chk=()=>{if(win('X')){over=true;end('Kamu menang! Lumi pura-pura nggak kesal 🌙',ttt,1)}else if(win('O')){over=true;end('Lumi menang! Hihi, rematch?',ttt)}else if(b.every(x=>x)){over=true;end('Seri! Sama-sama jago 🤝',ttt)}return over};
-  $$('.tc').forEach(x=>x.onclick=()=>{
-    const i=+x.dataset.i;if(over||b[i])return;b[i]='X';draw();if(chk())return;
-    const f=(p)=>L.map(l=>l.filter(k=>b[k]!==p)).find((r,j)=>r.length===1&&b[r[0]]==='');
-    const m=(()=>{for(const p of['O','X'])for(const l of L){const e=l.filter(k=>b[k]==='');if(e.length===1&&l.filter(k=>b[k]===p).length===2)return e[0]}if(!b[4])return 4;const fr=b.map((v,k)=>v?-1:k).filter(k=>k>=0);return fr[Math.random()*fr.length|0]})();
-    b[m]='O';draw();chk();
-  });
-}
-const arcade=()=>{B(`<p>Bintang terkumpul: ${stars} ⭐</p><button class="pxbtn" id="g1">MEMORY MATCH</button><button class="pxbtn" id="g2">CATCH THE STARS</button><button class="pxbtn" id="g3">TIC TAC TOE</button>`);$('#g1').onclick=memory;$('#g2').onclick=catchStars;$('#g3').onclick=ttt};
+function returnArcade(){sfx('click');stop();stop=()=>{};arcade()}
+const arcade=()=>{B(`<p>Bintang terkumpul: ${stars} ⭐</p><div class="arcade-menu"><div class="arcade-tile"><b>🌌 MAZE OF STARS</b><p>Temukan surat dan peti hadiah di ujung labirin.</p><button class="pxbtn" id="mazeStart">MULAI MAZE</button></div><div class="arcade-tile"><b>🦖 DINO RUNNER</b><p>Lompat hindari kaktus, capai skor 100 untuk hadiah.</p><button class="pxbtn" id="dinoStart">MULAI DINO</button></div></div>`);$('#mazeStart').onclick=maze;$('#dinoStart').onclick=dino};
 
 // ---------- message dock ----------
 function dock(){gate(async u=>{
@@ -154,8 +170,10 @@ const GIFT={items:['🐚 Kerang Langka','🧭 Kompas Ajaib','🏮 Lentera Laut',
 let caveTk=0;
 function typer(el,txt,done){let i=0,t;el.classList.add('cur');const step=()=>{el.textContent=txt.slice(0,++i);const m=$('#mb').parentElement;m.scrollTop=m.scrollHeight;if(i>=txt.length){el.classList.remove('cur');return done&&done()}const c=txt[i-1];t=setTimeout(step,/[.!?]/.test(c)?450:c===','?240:42)};el.onclick=()=>{clearTimeout(t);i=txt.length-1;step()};stop=()=>clearTimeout(t);step()}
 function letter(){
+  sfx('letter');
   const tk=++caveTk;let page=0,index=0,timer,typing=false;
-  B(`<div class="letter-gift"><img class="face" src="${spriteUrl('face_blush')}" alt=""><p>💐🌻🌷 Buket kecil dan surat khusus buat kamu.</p></div><div class="item"><small>Koleksi pulau</small><p style="color:var(--cream)">${GIFT.items.join(' · ')}</p></div><div class="letter-shell"><div class="letter-top"><span>Sepucuk surat buat Evaaan</span><span id="letterCount"></span></div><div class="letter-progress"><i id="letterBar"></i></div><p class="paper letter-copy" id="letterCopy" role="button" tabindex="0" aria-label="Ketuk untuk menampilkan seluruh paragraf"></p><div class="letter-controls"><button class="pxbtn" id="letterPrev">← SEBELUMNYA</button><button class="pxbtn" id="letterSkip">TAMPILKAN</button><button class="pxbtn" id="letterNext">LANJUT →</button></div></div>`);
+  B(`<div class="letter-gift"><img class="face" data-sprite-name="face_blush" src="${spriteUrl('face_blush')}" alt=""><p>💐🌻🌷 Buket kecil dan surat khusus buat kamu.</p></div><div class="item"><small>Koleksi pulau</small><p style="color:var(--cream)">${GIFT.items.join(' · ')}</p></div><div class="letter-shell"><div class="letter-top"><span>Sepucuk surat buat Evaaan</span><span id="letterCount"></span></div><div class="letter-progress"><i id="letterBar"></i></div><p class="paper letter-copy" id="letterCopy" role="button" tabindex="0" aria-label="Ketuk untuk menampilkan seluruh paragraf"></p><div class="letter-controls"><button class="pxbtn" id="letterPrev">← SEBELUMNYA</button><button class="pxbtn" id="letterSkip">TAMPILKAN</button><button class="pxbtn" id="letterNext">LANJUT →</button></div></div>`);
+  bindSpriteFallbacks();
   const copy=$('#letterCopy'),prev=$('#letterPrev'),skip=$('#letterSkip'),next=$('#letterNext');
   const reveal=()=>{clearTimeout(timer);typing=false;index=LETTER[page].length;copy.textContent=LETTER[page];copy.classList.remove('cur');skip.disabled=true;next.disabled=false;skip.textContent='TAMPIL';};
   const render=()=>{
@@ -188,8 +206,8 @@ function moon(){
 }
 
 document.head.insertAdjacentHTML('beforeend','<style>.mbox .dlg{display:flex;gap:12px;align-items:flex-start}.mbox .dlg .paper{flex:1;margin-top:0}.mbox .face{width:84px;image-rendering:pixelated;flex:none}@media(max-width:480px){.mbox .face{width:60px}}</style>');
-window.openGift=(title,lines,face)=>{$('#mt').textContent=title;$('#mod').classList.add('on');B('<div class="dlg">'+(face?'<img class="face" src="'+spriteUrl(face)+'" alt="">':'')+'<div class="paper" id="lt"></div></div>');const tk=++caveTk;let i=0;const nxt=()=>{if(tk!==caveTk||!$('#lt')||i>=lines.length)return;const p=document.createElement('p');$('#lt').appendChild(p);typer(p,lines[i++],()=>setTimeout(nxt,500))};setTimeout(nxt,300)};
+window.openGift=(title,lines,face)=>{sfx('letter');$('#mt').textContent=title;$('#mod').classList.add('on');B('<div class="dlg">'+(face?'<img class="face" data-sprite-name="'+esc(face)+'" src="'+spriteUrl(face)+'" alt="">':'')+'<div class="paper" id="lt"></div></div>');bindSpriteFallbacks();const tk=++caveTk;let i=0;const nxt=()=>{if(tk!==caveTk||!$('#lt')||i>=lines.length)return;const p=document.createElement('p');$('#lt').appendChild(p);typer(p,lines[i++],()=>setTimeout(nxt,500))};setTimeout(nxt,300)};
 const T={'Ocean Arcade':arcade,'Message Dock':dock,'Ocean Radio':radio,'Memory Pier':pier,'Treasure Cave':cave,'Moonlight Spot':moon};
-$$('.hotspot').forEach(b=>b.onclick=e=>{burst(e.clientX,e.clientY,8);$('#mt').textContent=b.dataset.k.toUpperCase();$('#mod').classList.add('on');T[b.dataset.k]()});
+$$('.hotspot').forEach(b=>b.onclick=e=>{sfx('click');burst(e.clientX,e.clientY,8);$('#mt').textContent=b.dataset.k.toUpperCase();$('#mod').classList.add('on');T[b.dataset.k]()});
 $('#home').addEventListener('click',close);
 })();
