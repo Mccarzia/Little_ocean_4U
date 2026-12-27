@@ -191,3 +191,10 @@ function draw(){
  // semak depan (paralaks)
  BUSH.forEach((b,i)=>{const x=Math.round(b+ox*1.0);if(x<-40||x>W+40)return;if(BAY[0]<b&&b<BAY[1])return;g.drawImage(bushC,x-17,GY-8+(i%3))});
  // kunang-kunang & daun
+ for(let i=0;i<22;i++){const fx=((i*131+T*(6+i%5))%(W+60))-30,fy=GY-14-((i*37)%90)+Math.sin(T*1.3+i)*8,a=.4+.6*Math.abs(Math.sin(T*2+i));g.fillStyle=`rgba(210,240,110,${a})`;g.fillRect(Math.round(fx),Math.round(fy),1,1);if(a>.8)gl(glow,fx,fy,10,.4)}
+ LV.forEach(l=>{g.fillStyle=l.c;g.fillRect(Math.round(l.x),Math.round(l.y),2,1);g.fillRect(Math.round(l.x)+1,Math.round(l.y)+1,1,1)});
+ g.drawImage(vig,0,0);
+}
+rs();addEventListener('resize',rs);
+requestAnimationFrame(function f(ts){requestAnimationFrame(f);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(I.classList.contains('hide'))return;T+=dt;update(dt);draw()});
+})();
