@@ -9,6 +9,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>#island canvas{position:abs
 #maplist{position:absolute;top:72px;right:12px;z-index:7;display:none;flex-direction:column;gap:8px;background:var(--deep);padding:12px;box-shadow:0 0 0 3px var(--moon)}#maplist.on{display:flex}#maplist .pxbtn{font-size:10px;text-align:left;margin:0;padding:11px 12px}
 #fade{position:absolute;inset:0;background:#101D36;opacity:0;pointer-events:none;transition:opacity .35s;z-index:7}#fade.on{opacity:1}
 #bn{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-family:var(--px);font-size:12px;color:var(--cream);text-shadow:3px 3px 0 var(--navy);z-index:6;opacity:0;transition:opacity .5s;white-space:nowrap}#bn.on{opacity:1}
+.mbox .face[src*="macha_character"]{height:84px;object-fit:cover;object-position:top}
+@media(max-width:480px){.mbox .face[src*="macha_character"]{height:60px}}
 @media(pointer:coarse){#joy,.rb{display:block}#hint{bottom:150px}}</style>`);
 I.insertAdjacentHTML('beforeend','<div id="hint"></div><div id="joy"><div id="knob"></div></div><button class="rb" id="abtn">E</button><button class="rb" id="jbtn">▲</button><button class="pxbtn" id="repeatbtn">↻ ULANGI PENGUMPULAN</button><button class="pxbtn" id="mapbtn">🗺 PETA</button><div id="maplist"></div><div id="bn"></div><div id="stc"></div><div id="fade"></div>');
 const hint=$('hint'),joy=$('joy'),kn=$('knob');
@@ -24,7 +26,7 @@ const NPC=[{n:'Kapten Ombak',x:935,s:'npc_kapten',say:()=>{const n=got.size;if(n
 {n:'Kakek Kunang',x:690,s:'npc_kakek',say:()=>['Ssst... dengar? Kunang-kunang sedang bercerita.','Mereka bilang ada pemuda berkacamata yang suka menjelajah. Itu kamu, bukan?','Terus berjalan. Hal-hal baik biasanya ada di tikungan berikutnya.']},
 {n:'Nenek Bintang',x:1900,s:'npc_nenek',say:()=>['Ah, ada tamu! Di sini, setiap bintang adalah doa yang belum terkabul.','Semoga doa-doamu satu per satu terkabul, Nak.','Dan jangan terlalu keras pada dirimu, ya.']},
 {n:'Penjaga Mercusuar',x:2400,s:'npc_penjaga',say:()=>['Selamat malam, Evaaan. Lampu itu tidak boleh padam, supaya semua perahu bisa pulang.','Kata orang, siapa pun yang menatap bulan dari sini akan merasa lebih tenang.','Coba lihat langit sebentar. Gratis, kok.']}];
-const SP_NAMES='idle idle34 walkR side back sit read lie run1 run2 jump cat thumb npc_kapten npc_penjaga npc_nenek npc_kakek macha_idle macha_walk_left macha_walk_right macha_read ic_dots ic_heart ic_q ic_scribble ic_star ic_sparkle'.split(' '),SPR={};
+const SP_NAMES='idle idle34 walkR side back sit read lie run1 run2 jump cat thumb npc_kapten npc_penjaga npc_nenek npc_kakek macha_character ic_dots ic_heart ic_q ic_scribble ic_star ic_sparkle'.split(' '),SPR={};
 const worldScript=[...document.scripts].find(script=>script.src.endsWith('/world.js'));
 const worldBase=new URL('.',worldScript?worldScript.src:document.baseURI);
 const spriteFallbackBase=new URL('sprites/',worldBase);
@@ -41,7 +43,7 @@ const glow2=(()=>{const c=mk(64,64),x=c.getContext('2d'),r=x.createRadialGradien
 // ---------- state ----------
 let s=3,VW=400,VH=240,GY=196,T=0,last=0,cam=0,jv=0,near=null,busy=0,quip='',qt=0,emo=null,idle=0,landT=0;
 const keys={},P={x:120,y:0,vx:0,vy:0,f:1,on:1,riding:0},boat={x:BW,dock:'W'},L={x:100,y:-60},LV=[];
-const macha={x:120,destination:120,direction:1,mode:'hidden',timer:8,visible:false};
+const macha={x:120,destination:120,direction:1,mode:'hidden',timer:8,visible:false,gift:0,walks:0};
 let sky,layers=[],tilesC,treeC,bushC,bld={},moonX=0,clouds,vig;
 // ---------- seni pixel (dibuat sekali) ----------
 function ridge(par,base,amp,col,hl,seed,trees){const w=VW+Math.ceil(WW*par)+8,c=mk(w,VH),x=c.getContext('2d'),r=rng(seed),ph=[r()*9,r()*9,r()*9];
@@ -103,7 +105,7 @@ function spawnMacha(){
  const distance=Math.max(65,Math.min(120,VW*(.22+Math.random()*.12)));
  macha.destination=Math.max(bounds[0],Math.min(bounds[1],macha.x+macha.direction*distance));
  if(Math.abs(macha.destination-macha.x)<35){macha.direction=-macha.direction;macha.destination=Math.max(bounds[0],Math.min(bounds[1],macha.x+macha.direction*distance))}
- macha.mode='walking';macha.visible=true;
+ macha.mode='walking';macha.visible=true;macha.walks=0;
 }
 function updateMacha(dt){
  if(MOD.classList.contains('on'))return;
@@ -113,21 +115,33 @@ function updateMacha(dt){
   return;
  }
  if(macha.mode==='walking'){
+  macha.direction=macha.destination<macha.x?-1:1;
   const step=32*dt,remaining=Math.abs(macha.destination-macha.x);
-  if(remaining<=step){macha.x=macha.destination;macha.mode=Math.random()<.38?'reading':'idle';macha.timer=3+Math.random()*3.5}
+  if(remaining<=step){macha.x=macha.destination;macha.walks++;macha.mode=['reading','greeting','idle'][Math.random()*3|0];macha.timer=3+Math.random()*3.5}
   else macha.x+=macha.direction*step;
- }else if((macha.timer-=dt)<=0){macha.visible=false;macha.mode='hidden';macha.timer=14+Math.random()*18}
+ }else if(macha.mode==='giving'){
+  macha.gift=Math.min(1,macha.gift+dt/1.5);
+  if(macha.gift===1){macha.mode='idle';macha.timer=4+Math.random()*2}
+ }else if((macha.timer-=dt)<=0){
+  if(macha.walks<3){
+   const bounds=P.x<1365?[70,1050]:[1680,2920],distance=Math.max(65,Math.min(120,VW*(.22+Math.random()*.12)));
+   macha.direction*=-1;
+   macha.destination=Math.max(bounds[0],Math.min(bounds[1],macha.x+macha.direction*distance));
+   if(macha.destination===macha.x){macha.direction*=-1;macha.destination=Math.max(bounds[0],Math.min(bounds[1],macha.x+macha.direction*distance))}
+   macha.mode='walking';
+  }else{macha.visible=false;macha.mode='hidden';macha.timer=14+Math.random()*18}
+ }
 }
 function talkMacha(){
  const talks=[
-  ['Hai, aku Machaaa! Aku bawain buket kecil buat kamu 💐.','Udah makan belum? Jangan lupa, ya.'],
-  ['Aku lagi jalan-jalan sambil cari bintang. Seru kalau ada kamu juga ✨.','Kalau capek, kita istirahat sebentar saja.'],
-  ['Buket ini buat kamu 🌷. Semoga harimu jadi sedikit lebih manis.','Jangan lupa minum air dan makan yang enak, ya.'],
-  ['Aku tadi baca sebentar di bawah bulan.','Sekarang temani aku lihat peti-peti baru, yuk!']
+  ['Hai, aku Machaaa! Aku bawain bunga ini khusus buat kamu 💐.','Udah makan belum? Jangan lupa isi perut, ya. Aku pengin kamu tetap sehat.'],
+  ['Aku senang bisa ketemu kamu lagi. Ini bunganya, semoga bikin harimu lebih cerah 🌷.','Kalau capek, istirahat dulu saja. Nggak harus buru-buru, aku temani.'],
+  ['Boleh aku kasih bunga? Pilih yang paling kamu suka—semuanya aku bawain buat kamu 🌼.','Jangan lupa minum air juga, ya. Hal kecil begitu penting buatku.'],
+  ['Tadi aku baca sebentar di bawah bulan, terus kepikiran kamu.','Ini ada bunga buat kamu. Yuk, jalan-jalan lagi kalau kamu sudah siap ✨.']
  ];
- macha.mode='idle';macha.timer=Math.max(macha.timer,5);macha.direction=P.x<macha.x?-1:1;P.vx=0;
+ macha.mode='giving';macha.gift=0;macha.timer=6;macha.direction=P.x<macha.x?-1:1;P.vx=0;
  const lines=talks[Math.random()*talks.length|0];
- window.openGift?window.openGift('Machaaa 💐',lines,'macha_idle'):say(lines[0]);
+ window.openGift?window.openGift('Machaaa 💐',lines,'macha_character'):say(lines[0]);
 }
 function bouquet(x,y,direction){
  const side=direction<0?-1:1,bx=Math.round(x+side*10),by=Math.round(y-18);
@@ -137,6 +151,13 @@ function bouquet(x,y,direction){
  rect(2,by+7,9,4,'#e9d9c8');rect(4,by+11,5,2,'#c99f91');
  rect(1,by-2,4,4,'#e984a0');rect(5,by-4,4,4,'#fff0bd');rect(9,by-1,4,4,'#bd86b5');
  rect(2,by-1,2,2,'#ffd9e2');rect(7,by-3,2,2,'#fffbe0');rect(11,by,2,2,'#f3c7e8');
+}
+function drawMacha(x,bottom,pose,direction){
+ const image=SPR.macha_character;if(!image)return;
+ const scale=.052,lean=pose==='walking'?Math.sin(T*12)*.045:pose==='reading'?.035:pose==='giving'?.025:Math.sin(T*2)*.012;
+ const width=image.width*scale,height=image.height*scale;
+ g.save();g.translate(Math.round(x),Math.round(bottom));g.rotate(lean);g.scale(direction<0?-1:1,1);
+ g.drawImage(image,-Math.round(width/2),-Math.round(height),Math.round(width),Math.round(height));g.restore();
 }
 $('repeatbtn').onclick=()=>{
  if(!confirm('Ulangi petualangan? Bintang dan peti di pulau akan muncul lagi. Total bintangmu tetap tersimpan.'))return;
@@ -221,7 +242,17 @@ function draw(){
  if(!BOTTLE.open){const x=BOTTLE.x+ox,y=GY+5+Math.sin(T*2)*2;fr(g,'#8fd6c0',x-2,y-7,5,9);fr(g,'#8fd6c0',x-1,y-10,3,4);fr(g,'#e8e3c8',x-1,y-4,3,4);gl(glow2,x,y-3,22,.5)}
  // NPC
  NPC.forEach(n=>{const x=n.x+ox;if(x<-40||x>W+40)return;const f=P.x<n.x;spr(n.s,x,GY+1+Math.round(Math.sin(T*2+n.x)*.6),f)});
- if(macha.visible){const x=macha.x+ox,walking=macha.mode==='walking',sprite=walking?(macha.direction<0?'macha_walk_left':'macha_walk_right'):macha.mode==='reading'?'macha_read':'macha_idle';spr(sprite,x,GY+1+Math.round(walking?Math.abs(Math.sin(T*12))*1.2:Math.sin(T*2)*.4),false,.15);bouquet(x,GY+1,macha.direction)}
+ if(macha.visible){
+  const x=macha.x+ox,walking=macha.mode==='walking',bottom=GY+1+Math.round(walking?Math.abs(Math.sin(T*12))*1.2:Math.sin(T*2)*.4);
+  drawMacha(x,bottom,macha.mode,macha.direction);
+  if(macha.mode==='reading'){
+   fr(g,'#785640',x-4,GY-24,8,6);fr(g,'#e8e3c8',x-3,GY-23,6,4);fr(g,'#c9a04a',x,GY-23,1,4);
+  }else if(macha.mode==='greeting')spr('ic_heart',x,GY-55+Math.sin(T*5)*2,false,.48);
+  if(macha.mode==='giving'){
+   const progress=macha.gift,giftX=macha.x+(P.x-macha.x)*progress+ox,giftY=GY-28-Math.sin(progress*Math.PI)*17;
+   bouquet(giftX,giftY+18,macha.direction);
+  }else bouquet(x,GY+1,macha.direction);
+ }
  // perahu
  {const bxp=boat.x+ox,by=GY+5+Math.sin(T*1.8)*1.5;g.save();g.translate(Math.round(bxp),Math.round(by));g.rotate(Math.sin(T*1.4)*.03);g.drawImage(bld.boat,-25,-16);g.restore();gl(glow,bxp+14,by-12,26,.7);if(P.riding)spr('sit',bxp-2,by-7,P.f<0,.62)}
  // pemain
