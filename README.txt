@@ -8,8 +8,11 @@ PASANG (GitHub + Vercel)
 KONTROL
 A/D atau panah = jalan | Spasi/W = lompat | E atau Enter = interaksi | 1-4 = emote | M = peta
 HP: joystick kiri, tombol E dan panah di kanan.
+Tombol ↻ ULANGI PENGUMPULAN di pulau memunculkan kembali semua bintang dan hadiah (9 peti serta 1 botol pesan). Total bintang tidak dihapus, jadi bisa dikumpulkan lagi.
+Machaaa menggunakan macha_character.png berlatar transparan. Dia sesekali berjalan, membaca, menyapa, dan memberikan bunga saat diajak bicara. Dekati dan tekan E untuk mengobrol.
+Sertakan macha_character.png di root repo bersama world.js; pose tambahan digambar saat game berjalan, jadi tidak perlu mengunggah file pose terpisah.
 Efek suara retro bisa diaktifkan atau dimatikan lewat tombol EFEK ON/OFF.
-Instrumental orisinal bernuansa malam dibuat langsung di browser; tekan ▶ INSTRUMENTAL untuk memutar atau ⏸ JEDA untuk menghentikan. Musik mulai setelah tombol ditekan karena browser mensyaratkan interaksi pengguna. Musik ini bukan salinan lagu tertentu.
+Instrumental orisinal bernuansa malam disimpan di ocean-instrumental.wav dan ikut di-host di Vercel; tekan ▶ INSTRUMENTAL untuk memutar atau ⏸ JEDA untuk menghentikan. Musik mulai setelah tombol ditekan karena browser mensyaratkan interaksi pengguna. File ini berisi komposisi baru, bukan salinan lagu tertentu.
 Musik pribadi juga bisa dipilih lewat PILIH FILE; file diputar di browser ini saja dan tidak diunggah. Musik lokal dan Musik Ocean tidak diputar bersamaan.
 
 OCEAN ARCADE
